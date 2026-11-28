@@ -21,6 +21,8 @@ import { guideOnboarding } from '../agents/onboarding-guide/run.js';
 import { clerkBook } from '../agents/onboarding-guide/book.js';
 import { drawSpirits, shortlistQuestions } from '../core/clerk.js';
 import { writeCityPortrait } from '../agents/city-genesis/run.js';
+import { genesisFocusBook } from '../agents/city-genesis/focus.js';
+import { drawFocus } from '../core/genesis-focus.js';
 import { writeOfficerNatures } from '../agents/officer-nature/run.js';
 import { writeCityBrief } from '../agents/city-brief/run.js';
 import { auditPitch } from '../agents/pitch-auditor/run.js';
@@ -195,7 +197,9 @@ export async function runGenesis(deps: FlowDeps, ownerId: string, onProgress?: G
     const seed = draft.seed;
     await progress(0, 'начинаю…');
     // 1. Портрет: свободный текст о городе, скрытая правда, имя и жрец.
-    const portrait = await writeCityPortrait(deps.agents, { seed, names, seasonRules: world.season.rules });
+    // Стороны жизни по жребию: разнообразие городов приходит данными, а не словами промпта.
+    const focus = drawFocus(genesisFocusBook(), deps.random.rng);
+    const portrait = await writeCityPortrait(deps.agents, { seed, names, seasonRules: world.season.rules, focus });
     // 2. Сановники: до объектов, чтобы среди объектов не было их двойников.
     await progress(1, 'выбираю сановников…');
     const officers = await writeOfficerNatures(deps.agents, {
