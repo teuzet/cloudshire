@@ -185,7 +185,8 @@ export function recomputeRate(rules: Rules, city: City, front: Front, day: numbe
   }
   for (const obj of attachedTo(city, front.id)) rate += attachRatePerDay(rules, paceOf(obj), front.tempo);
   if (held.unitsPerMonth) rate += attachRatePerDay(rules, held.unitsPerMonth, front.tempo);
-  front.ratePerDay = Math.max(0, rate);
+  // Ночью игрока город живёт тише: работа идёт медленнее так же, как сроки бед.
+  front.ratePerDay = Math.max(0, rate) * (city.night ? rules.time.night.clockFactor : 1);
   return front.ratePerDay;
 }
 
