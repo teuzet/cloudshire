@@ -17,7 +17,9 @@ import { conditionalOrders } from '../core/world/conditions.js';
 import { activeFronts, frontGist } from '../core/world/fronts.js';
 import type { CityLocks } from './city-lock.js';
 import { newId, requireWorld, sendAll, today, tryAgent, type FlowDeps } from './context.js';
-import { processDue } from './day.js';
+import { processDue, setLocalTime } from './day.js';
+import { morningNews } from './chronicle.js';
+import { bareTime, localTimeWords } from '../core/world/night.js';
 import { playerWill, withdraw } from './will.js';
 
 const MAX_NOTES = 20;
@@ -80,8 +82,8 @@ export function handlersFor(deps: FlowDeps, city: City, day: number): PriestHand
       city.queue = queue.filter((q) => q.id !== gone.id);
       return { ok: true, say: `Убрано из очереди: ${gone.task}` };
     },
-    async setStandingOrder({ mode, wait, spare, text }) {
-      city.steward = { mode, wait, spare: [...new Set(spare)], text };
+    async setStandingOrder({ mode, wait, spare, night, quiet, text }) {
+      city.steward = { mode, wait, spare: [...new Set(spare)], night, quiet, text };
       return { ok: true, say: 'Наказ принят: так и будет, пока покровитель не скажет иначе.' };
     },
     async consultLoremaster({ question, story_id }) {
@@ -161,8 +163,19 @@ export async function patronMessage(
     const beforeTurn = structuredClone(city);
     const day = today(deps, world);
 
+    // Ночные вести копились до утра; покровитель уже здесь — он узнаёт их сейчас.
+    if (city.nightNews?.length) {
+      const morning = await morningNews(deps, city, day);
+      if (morning) news.push(morning);
+    }
+
     let reply: PatronReply;
-    if (!canAfford(city, turnCost(deps.rules, { acted: false }))) {
+    // Ответ на вопрос генезиса о местном часе: его запоминает код, жрецу тут говорить нечего.
+    const local = city.dayClock?.told ? null : bareTime(args.text);
+    if (local) {
+      setLocalTime(deps, city, day, local.hour, local.minute);
+      reply = { kind: 'reply', text: localTimeWords(local), acted: false, manaLeft: Math.floor(city.mana.value) };
+    } else if (!canAfford(city, turnCost(deps.rules, { acted: false }))) {
       reply = { kind: 'no_mana', text: 'Алтарь молчит: веры не хватает, чтобы жрец услышал тебя. Она прибудет со временем.' };
     } else {
       try {
@@ -189,3 +202,4 @@ export async function patronMessage(
     return reply;
   });
 }
+

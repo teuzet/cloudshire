@@ -316,6 +316,12 @@ export function plantScenario(
   const chance = storyKind(scenario) === 'chance';
   const windowDays = troubleDays(rules, scenario.fronts.reduce((acc, f) => acc + capacityOf(f), 0), rules.seeding.chanceMonths);
   const carrier = (f: F) => (f.livesOn ? map(f.livesOn) : chance && win ? map(win.livesOn) : null);
+  // Главный фронт истории (первая беда, иначе первый) делится на акты по масштабу: после каждого
+  // сановник возвращается и ждёт слова покровителя. Остальные фронты истории — одна веха.
+  const main = scenario.fronts.find(drifts) ?? scenario.fronts[0];
+  const acts = scenario.scale ? rules.seeding.scale[scenario.scale].acts : null;
+  const milestonesOf = (f: F, capacity: number) =>
+    acts ? (f === main ? acts : 1) : Math.max(scaleOf(rules, capacity).milestones, Math.min(4, f.beatCount + 1));
   const fronts = scenario.fronts.map((f) => {
     const pushes = pushesOf(f);
     const capacity = capacityOf(f);
@@ -332,7 +338,7 @@ export function plantScenario(
       title: clipWords(tweak[f.id]?.name ?? f.title ?? description.split(/[.!?]/)[0] ?? '', 80) || scenario.title,
       description,
       capacity,
-      milestones: Math.max(scaleOf(rules, capacity).milestones, Math.min(4, f.beatCount + 1)),
+      milestones: milestonesOf(f, capacity),
       deadlineDay: drifting ? args.day + driftDays : null,
       plus: chance,
       livesOn: carrier(f),
@@ -373,6 +379,7 @@ export function plantScenario(
       }),
     );
   }
+  for (const f of fronts) f.storyId = scenario.id;
   city.objects.push(...objects);
   city.fronts.push(...fronts);
   // Объекты истории, которые с порога что-то держат.

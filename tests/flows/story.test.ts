@@ -2,6 +2,9 @@ import { describe, expect, test } from 'vitest';
 import { toolReply, toolsReply } from '../../src/adapters/llm/fake.js';
 import { scheduleJob } from '../../src/core/jobs.js';
 import { deadlineOf, findFront } from '../../src/core/world/fronts.js';
+import { leadOf } from '../../src/core/world/assignments.js';
+import { playerWill } from '../../src/flows/will.js';
+import { today } from '../../src/flows/context.js';
 import { patronMessage } from '../../src/flows/priest-turn.js';
 import { runDueCities } from '../../src/flows/scheduler.js';
 import { storyCount, trimFree } from '../../src/flows/seeding.js';
@@ -47,7 +50,7 @@ describe('история от посева до развязки', () => {
     expect(lastUser(s.llm.callsTo('scenario-writer')[0]!)).toContain('Зерно истории');
     expect(city.storyLog?.map((m) => m.kind)).toEqual(['trouble', 'chance']);
     // Возможность живёт окно: своего срока у поиска нет, его несут часы «островок отчалит».
-    expect(story).toMatchObject({ form: 'find', plus: true, capacity: s.r.seeding.capacity.SIGNIFICANT, milestones: 3, ratePerDay: 0, deadlineDay: null });
+    expect(story).toMatchObject({ form: 'find', plus: true, capacity: s.r.seeding.capacity.SIGNIFICANT, milestones: s.r.seeding.scale.episode.acts, ratePerDay: 0, deadlineDay: null });
     const drift = city.fronts.find((f) => f.form === 'clock')!;
     expect(drift).toMatchObject({ origin: 'story', deadlineDay: 3 + 120, livesOn: story.livesOn });
     expect(deadlineOf(city, story)).toBe(3 + 120);
@@ -73,17 +76,31 @@ describe('история от посева до развязки', () => {
     expect(judged).toContain('Расшифровка надписей, языков и символов.');
     expect(judged).toContain('Предложено: «Расшифровать надписи на башне»');
 
-    // Время идёт: две вехи открывают улики, третья приносит ставку.
+    // Время идёт: первый акт открывает обе улики, и хранитель возвращается ждать слова покровителя.
+    for (let i = 0; i < 400 && leadOf(city, story.id); i++) {
+      s.passDays(1);
+      await runDueCities(s.deps, s.locks);
+      city = (await s.deps.storage.getCity(s.cityId))!;
+    }
+    expect(findFront(city, story.id)).toMatchObject({ status: 'active', milestonesFired: 1 });
+    expect(city.officers.find((o) => o.office === 'keeper')!.assignmentId).toBeNull();
+    expect(s.llm.callsTo('herald').some((c) => String(c.messages[0]?.content).includes('Повод: этап'))).toBe(true);
+    // Второе слово покровителя — второй акт: он приносит ставку.
+    s.llm
+      .script('will-interpreter', toolReply('submit_will', { label: 'strategy', front_id: story.id, goal: 'Достать рецепт', manner: 'Расшифровать надписи на башне' }))
+      .script('alignment-judge', toolReply('submit_alignment', { verdict: 'spot_on', matched_move: 4 }));
+    expect((await playerWill(s.deps, city, 'keeper', 'Достать рецепт', await nowDay(s))).ok).toBe(true);
+    await s.deps.storage.saveCity(city);
     for (let i = 0; i < 400 && findFront(city, story.id)!.status === 'active'; i++) {
       s.passDays(1);
       await runDueCities(s.deps, s.locks);
       city = (await s.deps.storage.getCity(s.cityId))!;
     }
     const done = findFront(city, story.id)!;
-    expect(done).toMatchObject({ status: 'done', milestonesFired: 3 });
+    expect(done).toMatchObject({ status: 'done', milestonesFired: 2 });
     expect(done.script?.clues.every((c) => c.revealed)).toBe(true);
     const storyEntries = city.chronicle.filter((e) => e.frontId === story.id).map((e) => e.source);
-    expect(storyEntries).toEqual(['scenario', 'milestone', 'milestone', 'completion']);
+    expect(storyEntries).toEqual(['scenario', 'milestone', 'completion']);
     const known = city.facts.filter((f) => f.frontId === story.id).map((f) => f.text);
     expect(known).toEqual([
       'Надписи перечисляют травы и соли, смешанные в одном котле.',
@@ -92,8 +109,8 @@ describe('история от посева до развязки', () => {
     ]);
     expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).toContain('Стало известно: Рецепт — состав, который светится без огня; им заправлены фонари островка.');
     expect(city.officers.find((o) => o.office === 'keeper')!.assignmentId).toBeNull();
-    // Вести: две посадки, две вехи, развязка; остальное — беды по зерну, которые режиссёр досадил за это время.
-    expect(s.inbox.sent.length).toBeGreaterThanOrEqual(5);
+    // Вести: две посадки, акт, развязка; остальное — беды по зерну и наказ жреца за это время.
+    expect(s.inbox.sent.length).toBeGreaterThanOrEqual(4);
     expect(s.llm.callsTo('herald').at(-1)?.messages[0]?.content).toContain('развязка');
   });
 
@@ -175,3 +192,8 @@ test('история по зерну: не больше трёх фронтов 
   expect(out.fronts[1]!.closes).toEqual([]);
   expect(out.fronts[0]!.impact).toBe('SIGNIFICANT');
 });
+
+async function nowDay(s: { deps: Parameters<typeof today>[0] & { storage: { getWorld(): Promise<unknown> } } }): Promise<number> {
+  const world = (await s.deps.storage.getWorld()) as Parameters<typeof today>[1];
+  return today(s.deps, world);
+}

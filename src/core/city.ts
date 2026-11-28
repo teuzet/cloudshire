@@ -320,6 +320,10 @@ export interface Front {
   dynamicId: string | null;
   /** Масштаб истории, которой принадлежит фронт: от него тяга объектов, которые фронт породит или изменит. */
   scale?: Scale | null;
+  /** Посаженная история, которой принадлежит фронт (id заготовки): фронты одной истории считаются одной. */
+  storyId?: string | null;
+  /** С какого дня история ждёт слова покровителя: сановник довёл этап и вернулся. От него ждёт и наказ. */
+  waitingSince?: number | null;
   status: 'active' | 'done' | 'failed' | 'cancelled';
   createdDay: number;
   resolvedDay: number | null;
@@ -369,6 +373,8 @@ export interface Assignment {
   paused?: boolean;
   /** Малое дело, на которое сановник отвлёкся: к этому поручению он вернётся, когда закончит. */
   returnTo?: string;
+  /** Жрец поставил сановника сам: тот беду не решает, а сдерживает, пока покровитель не скажет. */
+  hold?: boolean;
 }
 
 // ───────────────────────────── проекты ─────────────────────────────
@@ -530,7 +536,7 @@ export interface QueueCondition {
 // ───────────────────────────── очередь ─────────────────────────────
 
 /** front_event — ближайшее событие фронта: веха, срок или месячный бросок. */
-export type JobKind = 'front_event' | 'seed';
+export type JobKind = 'front_event' | 'seed' | 'night';
 
 export interface Job {
   id: string;
@@ -565,6 +571,18 @@ export interface StewardOrder {
   spare: Office[];
   /** Слова покровителя, как он их сказал. */
   text: string;
+  /** Ночью ставить сразу, вести копить до утра. Нет поля — по умолчанию из правил. */
+  night?: boolean;
+  /** Не беспокоить по пустякам: мелкие истории жрец решает сам и молча. */
+  quiet?: boolean;
+}
+
+/** Местные часы игрока: в игровой день `day` у него было `minute` минут от полуночи. */
+export interface DayClock {
+  day: number;
+  minute: number;
+  /** Пояс назвал сам игрок, а не взят по умолчанию. */
+  told: boolean;
 }
 
 export interface City {
@@ -604,6 +622,12 @@ export interface City {
   unattainableWarning: { goal: string; day: number } | null;
   /** Наказ жрецу на беду без ответа; нет — значения по умолчанию из правил. */
   steward?: StewardOrder;
+  /** Местные часы игрока: от них ночь. */
+  dayClock?: DayClock | null;
+  /** У игрока сейчас ночь: сроки бед идут медленнее, вести копятся до утра. */
+  night?: boolean;
+  /** Записи хроники за ночь, о которых утром будет одна весть. */
+  nightNews?: string[];
   chronicle: ChronicleEntry[];
   dialog: DialogEntry[];
   notes: PriestNote[];

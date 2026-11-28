@@ -5,6 +5,7 @@
  * к желаемой доле, свободный сановник), подогнанную под город, или историю по зерну-заказу.
  */
 
+import { nightOf } from '../core/world/night.js';
 import { scheduleJob } from '../core/jobs.js';
 import type { Change } from '../core/world/changes.js';
 import { activeFronts, closeFront, endersOf } from '../core/world/fronts.js';
@@ -115,10 +116,16 @@ function seedWords(deps: FlowDeps, city: City, tags: StoryTags, kind: Kind | nul
  * истории не глушат посев, но и не копятся без меры.
  */
 export function storyCount(city: City): number {
-  return activeFronts(city)
-    // Часы истории — её срок, а не отдельная история.
-    .filter((f) => f.origin === 'story' && f.form !== 'clock')
-    .reduce((acc, f) => acc + (f.form === 'threat' || f.form === 'tension' || leadOf(city, f.id) ? 1 : 0.5), 0);
+  // Фронты одной посаженной истории — одна история; часы истории — её срок, а не отдельная история.
+  // Нетронутый поиск или дело без ведущего весит половину: его можно и не брать.
+  const weight = new Map<string, number>();
+  for (const f of activeFronts(city)) {
+    if (f.origin !== 'story' || f.form === 'clock') continue;
+    const w = f.form === 'threat' || f.form === 'tension' || leadOf(city, f.id) ? 1 : 0.5;
+    const key = f.storyId ?? f.id;
+    weight.set(key, Math.max(weight.get(key) ?? 0, w));
+  }
+  return [...weight.values()].reduce((a, b) => a + b, 0);
 }
 
 /** Посадить одну историю: заготовку, которая тут ещё не играла, или по зерну. `kind` — заказанный знак, без него любой. */
@@ -214,6 +221,11 @@ export function fadeDormant(deps: Pick<FlowDeps, 'rules'>, city: City, day: numb
 export async function seedStories(deps: FlowDeps, city: City, day: number): Promise<OutboundMessage[]> {
   const out: OutboundMessage[] = [];
   fadeDormant(deps, city, day);
+  // Ночью игрока новых историй не сажают: он узнает о них утром, а сроки уже пойдут.
+  if (nightOf(deps.rules, city, day)) {
+    scheduleJob(city, { id: newId(deps, 'job'), kind: 'seed', dueDay: day + deps.rules.seeding.checkEveryDays });
+    return out;
+  }
   // activeStories — потолок числа историй. За проверку приходит не больше одной беды и одной возможности:
   // беда — пока город получает меньше работы над бедами, чем хочет режиссёр, и у него есть место;
   // возможность — пока их посажено меньше, чем бед. Между посадками не меньше storyGapDays дней.

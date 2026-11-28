@@ -171,7 +171,8 @@ export function recomputeRate(rules: Rules, city: City, front: Front, day: numbe
   const lead = leadOf(city, front.id);
   const officer = lead ? officerOf(city, lead) : null;
   // Ведущий отвлёкся на малое дело: его работа здесь стоит, пока он не вернётся.
-  if (lead && officer && !lead.paused) {
+  // Сановник, которого поставил жрец, беду только сдерживает (clockRateOf) и работы не даёт.
+  if (lead && officer && !lead.paused && !lead.hold) {
     const own = leadRatePerDay(rules, {
       verdict: lead.verdict,
       tempoSum: tempoSum(city, front),

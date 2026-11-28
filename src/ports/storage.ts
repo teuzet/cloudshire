@@ -1,4 +1,4 @@
-import type { City, CitySeed, World } from '../core/city.js';
+import type { City, CitySeed, DayClock, World } from '../core/city.js';
 
 /**
  * Хранилище. Каждый документ несёт revision: запись поверх чужой, более
@@ -23,6 +23,8 @@ export interface OnboardingDraft {
   clerk?: { spirits: string[]; spiritsUsed: string[]; asked: string[]; heard: string[] };
   status: 'talking' | 'generating' | 'failed';
   revision: number;
+  /** Местный час игрока, названный, пока город поднимался: от него ночь города. */
+  dayClock?: DayClock | null;
 }
 
 export interface Storage {

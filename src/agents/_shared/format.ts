@@ -74,11 +74,15 @@ export function frontLine(
   const deadline = deadlineOf(city, front);
   if (front.capacity > 0) parts.push(shareWords(shareDone(front, day)));
   if (isFrozen(city, front)) parts.push('стоит, пока не снята угроза');
-  else if (front.capacity > 0 && left == null && officer) {
+  else if (front.capacity > 0 && left == null && officer && lead?.hold) {
+    // Сановник жреца беду только сдерживает: решать её — слово покровителя.
+    parts.push('сановник по наказу только сдерживает беду, она идёт медленнее; решить её может слово покровителя');
+  } else if (front.capacity > 0 && left == null && officer) {
     // Ведущий есть, а работа стоит: без этого жрец уверен, что дело идёт.
     parts.push('работа стоит на месте');
   } else if (front.capacity > 0 && left == null) {
-    parts.push('никто не ведёт, дело стоит');
+    // История в актах: сановник довёл этап и вернулся, дальше слово покровителя.
+    parts.push(front.waitingSince != null && front.milestonesFired > 0 ? 'этап пройден, сановник вернулся; история ждёт нового слова покровителя' : 'никто не ведёт, дело стоит');
     // Сколько займёт у одного подходящего сановника: чтобы жрец видел, успеет ли дело к сроку.
     const rate = rules ? leadRatePerDay(rules, { verdict: 'fits', tempoSum: front.tempo, fit: 1 }) : 0;
     if (rate > 0) parts.push(`одному сановнику работы на: ${spanBand(Math.ceil((front.capacity - progressAt(front, day)) / rate))}`);

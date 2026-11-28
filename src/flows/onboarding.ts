@@ -12,6 +12,7 @@
 import { newCity, type City } from '../core/city.js';
 import { appendChronicle, appendDialog } from '../core/chronicle.js';
 import { scheduleJob } from '../core/jobs.js';
+import { dayClockFromLocal, isNight, localTimeWords, parseLocalTime } from '../core/world/night.js';
 import { createHolder, createOfficers, rollTemper } from '../core/officers.js';
 import { createObject } from '../core/world/objects.js';
 import { genesisStats, objectContribution } from '../core/world/stats.js';
@@ -49,7 +50,14 @@ export async function onboardingMessage(deps: FlowDeps, args: { ownerId: string;
     status: 'talking',
     revision: 0,
   };
-  if (draft.status === 'generating') return { kind: 'busy', text: 'Город ещё поднимается. Жрец напишет, когда всё будет готово.' };
+  if (draft.status === 'generating') {
+    // Пока город поднимается, игрок отвечает на вопрос о своём часе: от него ночь города.
+    const local = parseLocalTime(args.text);
+    if (!local) return { kind: 'busy', text: 'Город ещё поднимается. Жрец напишет, когда всё будет готово.' };
+    const world = await requireWorld(deps);
+    await deps.storage.saveDraft({ ...draft, dayClock: dayClockFromLocal(today(deps, world), local.hour, local.minute) });
+    return { kind: 'busy', text: `${localTimeWords(local)} Город ещё поднимается.` };
+  }
 
   draft.status = 'talking';
   const state = (draft.clerk ??= { spirits: [], spiritsUsed: [], asked: [], heard: [] });
@@ -302,6 +310,12 @@ export async function runGenesis(deps: FlowDeps, ownerId: string, onProgress?: G
     // Имена из пула, ставшие горожанами-объектами, тоже заняты.
     const used = new Set([...people, ...names.filter((n) => objects.some((o) => mentions(o.name, n.name))).map((n) => n.name)]);
     await returnNames(deps, names.filter((n) => !used.has(n.name)));
+    // Местный час игрок мог назвать, пока город поднимался.
+    const told = (await deps.storage.getDraft(ownerId))?.dayClock ?? null;
+    if (told) {
+      city.dayClock = told;
+      city.night = isNight(deps.rules, told, day);
+    }
     const saved = await deps.storage.saveCity(city);
     await deps.storage.deleteDraft(ownerId);
     await progress(GENESIS_STEPS, 'город готов');

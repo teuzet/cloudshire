@@ -9,6 +9,8 @@ import { appendChronicle, appendDialog } from '../core/chronicle.js';
 import { clipWords } from '../core/text.js';
 import { describeChanges, isNotable, type Change } from '../core/world/changes.js';
 import { hearEvent } from '../core/world/conditions.js';
+import { findFront } from '../core/world/fronts.js';
+import { isTrifle, stewardOrder } from '../core/world/steward.js';
 import type { OutboundMessage } from '../ports/notifier.js';
 import { writeChronicleEntry } from '../agents/chronicler/run.js';
 import { writeNews } from '../agents/herald/run.js';
@@ -22,7 +24,7 @@ export interface Happening {
   frontId: string | null;
   day: number;
   /** resolution — история кончилась; beat — очередной поворот. */
-  kind: 'beat' | 'resolution';
+  kind: 'beat' | 'resolution' | 'act' | 'morning';
   officer: Officer | null;
   /** Слать ли весть. Тихие записи остаются только в хронике. */
   announce: boolean;
@@ -69,7 +71,12 @@ export async function record(deps: FlowDeps, city: City, h: Happening): Promise<
   remember(deps, city, h.changes, text, h.day);
   // Поручения с условием слышат то, что случилось с отслеживаемым: сверит их ближайший проход жреца.
   hearEvent(city, entry, h.changes);
-  if (!h.announce) return null;
+  if (!h.announce || quietFor(deps, city, h.frontId)) return null;
+  // Ночью игрока вести копятся: утром о них будет одна весть.
+  if (city.night) {
+    city.nightNews = [...(city.nightNews ?? []), entry.id];
+    return null;
+  }
 
   const news = await tryAgent(
     deps,
@@ -79,5 +86,32 @@ export async function record(deps: FlowDeps, city: City, h: Happening): Promise<
   );
   if (!news) return null;
   appendDialog(city, { role: 'priest', text: news, day: h.day, kind: 'news' });
+  return { ownerId: city.ownerId, text: news, kind: 'news', cityId: city.id };
+}
+
+/** При «не беспокоить по пустякам» о мелкой истории жрец молчит: она остаётся только в хронике. */
+function quietFor(deps: FlowDeps, city: City, frontId: string | null): boolean {
+  const front = frontId ? findFront(city, frontId) : null;
+  return Boolean(front && isTrifle(front) && stewardOrder(deps.rules, city).quiet);
+}
+
+/**
+ * Утро игрока: всё, что за ночь пошло бы вестями, — одной вестью. Глашатай зовётся один раз;
+ * записи уже в хронике, весть только рассказывает о них.
+ */
+export async function morningNews(deps: FlowDeps, city: City, day: number): Promise<OutboundMessage | null> {
+  const ids = new Set(city.nightNews ?? []);
+  city.nightNews = [];
+  const entries = city.chronicle.filter((e) => ids.has(e.id)).slice(-12);
+  if (!entries.length) return null;
+  const entry: ChronicleEntry = { ...entries.at(-1)!, text: entries.map((e) => e.text).join('\n\n') };
+  const news = await tryAgent(
+    deps,
+    'herald',
+    () => writeNews(deps.agents, { city, entry, kind: 'morning', officer: null, history: [], day }),
+    null,
+  );
+  if (!news) return null;
+  appendDialog(city, { role: 'priest', text: news, day, kind: 'news' });
   return { ownerId: city.ownerId, text: news, kind: 'news', cityId: city.id };
 }

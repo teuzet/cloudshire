@@ -161,7 +161,8 @@ describe('баллиста: от приказа до результата', () =
     expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).toContain('Появилось: Великая баллиста (большое сооружение)');
     // Связанные объекты переоценены, но вклад не изменился: эхо не пошло.
     expect(city.fronts.filter((f) => f.status === 'active')).toHaveLength(0);
-    expect(city.jobs.filter((j) => j.state === 'pending')).toHaveLength(0);
+    // Остаётся только граница ночи игрока: она ждёт всегда.
+    expect(city.jobs.filter((j) => j.state === 'pending' && j.kind !== 'night')).toHaveLength(0);
   });
 
   test('угрозу не сняли на ступени «сложно»: дело откатывается на веху и идёт дальше', async () => {
@@ -330,9 +331,15 @@ describe('наказ жрецу', () => {
     const tension = addFront(s.deps, city, built, 0);
     await at(s, 1);
     const lead = leadOf(city, tension.id);
-    expect(lead).toMatchObject({ text: 'Поставить дозор у башни', verdict: s.r.fronts.steward.verdict });
+    // Сановник жреца беду не решает, а сдерживает: работы нет, срок идёт медленнее.
+    expect(lead).toMatchObject({ text: 'Поставить дозор у башни', verdict: s.r.fronts.steward.verdict, hold: true });
+    expect(tension.ratePerDay).toBe(0);
+    expect(tension.clockRate).toBe(s.r.fronts.steward.holdFactor);
     expect(city.chronicle.at(-1)).toMatchObject({ source: 'steward', frontId: tension.id });
-    expect(city.chronicle.at(-1)?.text).toContain('Поставить дозор у башни');
+    expect(city.chronicle.at(-1)?.text).toContain('сдерживать беду');
+    // Весть пишет код: глашатай не зовётся.
+    expect(s.llm.callsTo('herald')).toHaveLength(0);
+    expect(city.dialog.at(-1)).toMatchObject({ role: 'priest', kind: 'news' });
   });
 
   test('поручение на потом берёт освободившийся сановник раньше беды и раньше бережения наказа', async () => {

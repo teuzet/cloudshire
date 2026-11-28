@@ -48,7 +48,7 @@ export function isAsleep(front: Pick<Front, 'sleepLeft'>): boolean {
 // ───────────────────────────── срок ─────────────────────────────
 
 /** Во сколько раз быстрее обычного беда идёт к сроку под своими якорями. Ноль — стоит. */
-export function clockRateOf(rules: Rules, city: Pick<City, 'objects'>, front: Pick<Front, 'id' | 'form'>): number {
+export function clockRateOf(rules: Rules, city: ClockCity, front: Pick<Front, 'id' | 'form'>): number {
   if (ownMotion(front) !== 'clock') return 1;
   let rate = 1;
   for (const { hold } of holdersOf(city, front.id)) {
@@ -56,8 +56,15 @@ export function clockRateOf(rules: Rules, city: Pick<City, 'objects'>, front: Pi
     if (hold.effect === 'slow') rate *= rules.fronts.hold.slowFactor;
     if (hold.effect === 'hurry') rate *= rules.fronts.hold.hurryFactor;
   }
+  // Сановник, которого поставил жрец, сдерживает беду; ночью игрока все сроки идут медленнее.
+  const lead = city.assignments?.find((a) => a.status === 'active' && a.frontId === front.id);
+  if (lead?.hold && !lead.paused) rate *= rules.fronts.steward.holdFactor;
+  if (city.night) rate *= rules.time.night.clockFactor;
   return rate;
 }
+
+/** Что из города нужно, чтобы знать ход срока. Поручения и ночь могут не прийти: тогда их нет. */
+export type ClockCity = Pick<City, 'objects'> & Partial<Pick<City, 'assignments' | 'night'>>;
 
 /** Завести срок: `left` дней обычного хода от дня `day`, с поправкой на якоря фронта. */
 export function setClock(front: Front, day: number, left: number): void {
@@ -75,7 +82,7 @@ export function setClock(front: Front, day: number, left: number): void {
  * Переставить срок под нынешние якоря. Прошедшее время засчитано по прежнему ходу,
  * оставшееся пойдёт по новому. Пока якоря не менялись, ничего не делает.
  */
-export function retime(rules: Rules, city: Pick<City, 'objects'>, front: Front, day: number): boolean {
+export function retime(rules: Rules, city: ClockCity, front: Front, day: number): boolean {
   const before = front.clockRate ?? 1;
   const rate = clockRateOf(rules, city, front);
   if (rate === before) return false;

@@ -13,6 +13,7 @@ import { findFront, frontGist } from '../core/world/fronts.js';
 import { stewardOrder, stewardPick } from '../core/world/steward.js';
 import type { OutboundMessage } from '../ports/notifier.js';
 import { judgeCondition } from '../agents/condition-judge/run.js';
+import { appendDialog } from '../core/chronicle.js';
 import { record } from './chronicle.js';
 import { newId, tryAgent, type FlowDeps } from './context.js';
 import { refreshAllFronts } from './fronts.js';
@@ -138,29 +139,35 @@ export async function runSteward(deps: FlowDeps, city: City, day: number): Promi
   if (conditionalOrders(city).length) out.push(...(await runConditions(deps, city, day)));
   if (city.queue?.length) out.push(...(await runQueue(deps, city, day)));
   for (let n = 0; n < MAX_PER_PASS; n++) {
-    const pick = stewardPick(deps.rules, city, day);
+    const pick = stewardPick(deps.rules, city, day, Boolean(city.night));
     if (!pick) break;
-    const { front, officer, move } = pick;
-    createAssignment(city, { id: newId(deps, 'asg'), front, officer, text: move, verdict: deps.rules.fronts.steward.verdict, day });
-    await answerHindrances(deps, city, front, move, day);
+    const { front, officer, move, hold } = pick;
+    const asg = createAssignment(city, { id: newId(deps, 'asg'), front, officer, text: move, verdict: deps.rules.fronts.steward.verdict, day });
+    if (hold) asg.hold = true;
+    else await answerHindrances(deps, city, front, move, day);
     refreshAllFronts(deps, city, day);
-    const who = `${officeDef(deps.rules, officer.office).title} ${officer.name}`.trim();
-    const she = city.priest.gender === 'female';
-    const gist = frontGist(front).replace(/[.!]+$/, '');
-    const msg = await record(deps, city, {
-      gist:
-        `${city.priest.name} не ${she ? 'дождалась' : 'дождался'} слова покровителя, и по ${she ? 'её' : 'его'} слову ` +
-        `${who} ${officer.gender === 'female' ? 'встала' : 'встал'} на беду: ${gist.charAt(0).toLowerCase()}${gist.slice(1)}. ` +
-        `${officer.gender === 'female' ? 'Она начала' : 'Он начал'} так: ${move.replace(/[.!]+$/, '')}.`,
-      changes: [],
-      source: 'steward',
-      frontId: front.id,
-      day,
-      kind: 'beat',
-      officer,
-      announce: true,
-    });
+    const msg = await stewardNews(deps, city, front, officer, hold, day);
     if (msg) out.push(msg);
   }
   return out;
+}
+
+/**
+ * Весть о том, что жрец поставил сановника сам. Пишет её код, без модели: это короткая служебная
+ * строка, а не событие. Ночью она ложится в утреннюю сводку; мелочь при quiet уходит молча.
+ */
+async function stewardNews(deps: FlowDeps, city: City, front: Front, officer: Officer, hold: boolean, day: number): Promise<OutboundMessage | null> {
+  const who = title(deps, officer);
+  const she = officer.gender === 'female';
+  const gist = frontGist(front).replace(/[.!]+$/, '');
+  const what = `${gist.charAt(0).toLowerCase()}${gist.slice(1)}`;
+  const text = hold
+    ? `${who} по наказу ${she ? 'встала' : 'встал'} сдерживать беду, пока покровитель молчит: ${what}. Беда идёт медленнее, но решать её — слово покровителя.`
+    : `${who} по наказу ${she ? 'взялась' : 'взялся'} за мелкое дело сам${she ? 'а' : ''}: ${what}.`;
+  // Ночью — в утреннюю сводку (record сам откладывает весть); днём — короткая строка от кода.
+  const night = Boolean(city.night);
+  await record(deps, city, { gist: text, changes: [], source: 'steward', frontId: front.id, day, kind: 'beat', officer, announce: hold && night });
+  if (!hold || night) return null;
+  appendDialog(city, { role: 'priest', text, day, kind: 'news' });
+  return { ownerId: city.ownerId, text, kind: 'news', cityId: city.id };
 }

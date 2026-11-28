@@ -13,8 +13,18 @@ let cached: Rules | null = null;
 
 /** Настоящие правила из config/game.yaml: тесты ломаются, если конфиг сломан. */
 export function rules(): Rules {
-  cached ??= parseRules(yaml.load(fs.readFileSync(path.join(root, 'config/game.yaml'), 'utf8')));
+  cached ??= withoutNight(realRules());
   return cached;
+}
+
+/** Правила как в конфиге, с ночью игрока. */
+export function realRules(): Rules {
+  return parseRules(yaml.load(fs.readFileSync(path.join(root, 'config/game.yaml'), 'utf8')));
+}
+
+/** Ночь игрока меняет ход сроков по реальным часам: тесты других механик идут без неё (с часа до того же часа). */
+function withoutNight(r: Rules): Rules {
+  return { ...r, time: { ...r.time, night: { ...r.time.night, fromHour: 0, toHour: 0 } } };
 }
 
 /** Генератор id для тестов: детерминированный. */

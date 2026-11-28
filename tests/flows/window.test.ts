@@ -135,10 +135,18 @@ describe('срок истории — отдельные часы', () => {
     const deed = s.fronts.find((f) => f.form === 'deed')!;
     const clock = s.fronts.find((f) => f.form === 'clock')!;
     const end = clock.deadlineDay!;
-    s.llm.script('will-interpreter', toolReply('submit_will', { label: 'strategy', front_id: deed.id, goal: 'Связать осколок с островом', manner: 'Каменные замки и засыпка щели' }));
-    expect((await playerWill(s.deps, city, 'marshal', 'Связать осколок с островом', 0)).ok).toBe(true);
-    for (let i = 0; i < 20 && deed.status === 'active'; i++) await at(s, nextEventDay(deed)!);
+    // История в актах: после каждого маршал возвращается, и покровитель снова отдаёт приказ.
+    let orders = 0;
+    for (let i = 0; i < 20 && deed.status === 'active'; i++) {
+      if (!leadOf(city, deed.id)) {
+        s.llm.script('will-interpreter', toolReply('submit_will', { label: 'strategy', front_id: deed.id, goal: 'Связать осколок с островом', manner: 'Каменные замки и засыпка щели' }));
+        expect((await playerWill(s.deps, city, 'marshal', 'Связать осколок с островом', await now(s))).ok).toBe(true);
+        orders++;
+      }
+      await at(s, nextEventDay(deed)!);
+    }
     expect(deed.status).toBe('done');
+    expect(orders).toBe(s.r.seeding.scale.rupture.acts);
     expect(await now(s)).toBeLessThan(end);
 
     const land = named(city, 'Новая земля');

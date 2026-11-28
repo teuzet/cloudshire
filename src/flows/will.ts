@@ -139,6 +139,11 @@ export async function playerWill(deps: FlowDeps, city: City, office: Office, tex
     { label: 'project', frontId: null, projectId: null, deedKind: null, goal: order.slice(0, 400), manner: null, projectTempo: null, workTempo: null },
   );
 
+  // Сановник, которого жрец поставил сдерживать беду, свободен для слова покровителя: большое дело
+  // снимает его с беды. Малое дело (deed) он делает, отвлёкшись, и потом возвращается держать.
+  const held = assignmentOf(city, officer);
+  if (held?.hold && (will.label === 'project' || will.label === 'continue' || will.label === 'strategy')) closeAssignment(city, held, day);
+
   let outcome: WillOutcome;
   switch (will.label) {
     case 'project':
@@ -668,6 +673,9 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
   if (!front || front.status !== 'active') return refuse('no_front', 'Неясно, какого дела это касается. Пусть покровитель назовёт его.');
   // Часы работой не сдвинуть: их держат вещью. Приказ о них — новое дело, которое на них отвечает.
   if (front.form === 'clock') return newProject(deps, city, officer, { ...will, label: 'project' }, day);
+  const held = leadOf(city, front.id);
+  // Беду держал сановник жреца: слово покровителя её у него забирает.
+  if (held?.hold && held.office !== officer.office) closeAssignment(city, held, day);
   const lead = leadOf(city, front.id);
   // Свободный сановник на чужом деле помогает ему разовым вкладом: ведущий у дела один.
   if (lead && lead.office !== officer.office && !officer.assignmentId) {

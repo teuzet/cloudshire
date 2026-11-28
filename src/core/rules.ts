@@ -188,7 +188,16 @@ const officeDef = z.object({
 });
 
 export const rulesSchema = z.object({
-  time: z.object({ realHoursPerYear: z.number().positive() }),
+  time: z.object({
+    realHoursPerYear: z.number().positive(),
+    /** Ночь игрока: с какого по какой час местного времени, во сколько раз медленнее идут сроки, пояс по умолчанию. */
+    night: z.object({
+      fromHour: z.number().int().min(0).max(23),
+      toHour: z.number().int().min(0).max(23),
+      clockFactor: z.number().positive().max(1),
+      defaultOffsetHours: z.number().min(-12).max(14),
+    }),
+  }),
   stats: z.array(statDef).length(STAT_IDS.length),
   statEpithets: z.record(z.string(), z.string()),
   faith: z.object({
@@ -302,6 +311,12 @@ export const rulesSchema = z.object({
       wait: z.enum(STEWARD_WAITS),
       waitDays: table(STEWARD_WAITS, z.number().int().nonnegative()),
       verdict: z.enum(VERDICTS),
+      /** Сановник, которого жрец поставил сам, только сдерживает беду: её срок идёт во столько раз медленнее. */
+      holdFactor: z.number().positive().max(1),
+      /** Ночью жрец ставит сановника сразу и копит вести до утра. */
+      night: z.boolean(),
+      /** Не беспокоить по пустякам: мелкие истории жрец решает сам и молча. */
+      quiet: z.boolean(),
       /** Сколько поручений с условием может стоять в очереди сразу. */
       conditionsMax: z.number().int().nonnegative(),
     }),
@@ -341,7 +356,7 @@ export const rulesSchema = z.object({
      * pull — тяга, которую получают её объекты; pullDays — за сколько дней тяга сходит на нет (null — не сходит);
      * weight — вес жребия масштаба для истории по зерну.
      */
-    scale: table(SCALES, z.object({ budget: z.number().positive(), pull: z.number().nonnegative(), pullDays: z.number().int().positive().nullable(), weight: z.number().nonnegative() })),
+    scale: table(SCALES, z.object({ budget: z.number().positive(), acts: z.number().int().positive(), pull: z.number().nonnegative(), pullDays: z.number().int().positive().nullable(), weight: z.number().nonnegative() })),
     freeMaxScale: z.enum(SCALES),
     /** Ёмкость фронта с выигрышем: доля выигрыша в пунктах. */
     gainShare: z.number().positive(),

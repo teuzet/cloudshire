@@ -9,7 +9,8 @@
  */
 
 import type { City, Front, Job, StakeOp, World, WorldObject } from '../core/city.js';
-import { claimJob, completeJob, dueJobs, failJob, pruneJobs, recoverRunningJobs } from '../core/jobs.js';
+import { claimJob, completeJob, dueJobs, failJob, pruneJobs, recoverRunningJobs, scheduleJob } from '../core/jobs.js';
+import { dayClockAt, dayClockFromLocal, isNight, nextBoundary } from '../core/world/night.js';
 import { accrueMana } from '../core/mana.js';
 import { DAYS_PER_MONTH } from '../core/time.js';
 import { describeChanges, type Change } from '../core/world/changes.js';
@@ -17,6 +18,7 @@ import { tensionToThreat } from '../core/world/complications.js';
 import { dueEvent, findFront, frontGist, frontObjectIds, neighbors, closeFront, settleProgress, shareDone } from '../core/world/fronts.js';
 import { attachedTo, findObject, deleteWithChildren, scalePull } from '../core/world/objects.js';
 import { fillOffices } from './succession.js';
+import { closeAssignment, leadOf } from '../core/world/assignments.js';
 import { biting, effectOf, hindrancesOf } from '../core/world/hindrance.js';
 import { applyStake } from '../core/world/stake.js';
 import { rememberSides } from '../core/world/seamless.js';
@@ -29,7 +31,7 @@ import { rewriteDescription } from '../agents/description-rewriter/run.js';
 import { resolveEvent, type Resolution } from '../agents/resolver/run.js';
 import { tagThemes } from '../agents/theme-tagger/run.js';
 import { appraise, briefOf, leadLabel, situationOf, workWords } from './briefs.js';
-import { record, type Happening } from './chronicle.js';
+import { morningNews, record, type Happening } from './chronicle.js';
 import { runSteward } from './steward.js';
 import { complicateRolled, describeHits, refreshAfterChange, resolveModify, rollFor, rollForFailure } from './complications.js';
 import { newId, requireWorld, sendAll, today, tryAgent, withNamer, type FlowDeps } from './context.js';
@@ -178,10 +180,13 @@ function earlierBeats(city: City, front: Front): string[] {
 async function onMilestone(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
   front.milestonesFired += 1;
   const lead = leadLabel(city, front);
-  // Работа над посаженной историей сначала находит улики, потом застаёт события.
-  const clue = front.script?.clues.find((c) => !c.revealed) ?? null;
+  // Работа над посаженной историей сначала находит улики, потом застаёт события. Улики делятся
+  // на вехи до развязки поровну: актов у истории может быть меньше, чем улик.
+  const hidden = front.script?.clues.filter((c) => !c.revealed) ?? [];
+  const clues = hidden.slice(0, Math.ceil(hidden.length / Math.max(1, front.milestones - front.milestonesFired)));
+  const clue = clues[0] ?? null;
   const event = clue ? null : (front.script?.events.find((e) => !e.fired) ?? null);
-  const reveal = clue?.fact ?? event?.description ?? null;
+  const reveal = clues.length ? clues.map((c) => c.fact).join(' ') : (event?.description ?? null);
   const beat = await tryAgent<Beat>(
     deps,
     'beat-writer',
@@ -202,21 +207,29 @@ async function onMilestone(deps: FlowDeps, city: City, front: Front, day: number
   const changes: Change[] = [];
   if (beat.effect === 'reveal') {
     if (event) event.fired = true;
-    if (clue) {
-      clue.revealed = true;
-      changes.push(...applyStake(deps.rules, city, [{ op: 'fact', text: clue.fact }], stakeCtx(deps, front, day)).changes);
+    for (const c of clues) {
+      c.revealed = true;
+      changes.push(...applyStake(deps.rules, city, [{ op: 'fact', text: c.fact }], stakeCtx(deps, front, day)).changes);
     }
   }
   const rolled = front.origin === 'player' ? rollFor(deps, city, front) : null;
   const trouble = await complicateRolled(deps, city, front, rolled, { moment: 'milestone' }, day);
   if (trouble) changes.push(...trouble.changes);
+  // Акт истории: сановник довёл этап и возвращается с ним; дальше история ждёт слова покровителя,
+  // а беда тем временем идёт своим сроком. Так история проходит за несколько приказов, а не за один.
+  const act = front.origin === 'story' ? leadOf(city, front.id) : null;
+  const paused = Boolean(act && !act.hold && !act.paused);
+  if (act && paused) {
+    closeAssignment(city, act, day);
+    front.waitingSince = day;
+  }
   const msg = await record(deps, city, {
     gist: [beat.text, trouble?.gist].filter(Boolean).join(' '),
     changes,
     source: 'milestone',
     frontId: front.id,
     day,
-    kind: 'beat',
+    kind: paused ? 'act' : 'beat',
     officer: lead.officer,
     announce: true,
   });
@@ -475,6 +488,10 @@ function foundWords(changes: readonly Change[]): string | null {
 
 async function onCompletion(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
   front.milestonesFired = front.milestones;
+  // Улики, до которых вехи не дошли, открываются развязкой: история договаривает своё.
+  const left = front.script?.clues.filter((c) => !c.revealed) ?? [];
+  for (const c of left) c.revealed = true;
+  if (left.length) applyStake(deps.rules, city, left.map((c) => ({ op: 'fact' as const, text: c.fact })), stakeCtx(deps, front, day));
   if (front.form === 'threat' || front.form === 'tension') return avert(deps, city, front, day, out);
   if (front.origin === 'deed') return completeDeed(deps, city, front, day, out);
   if (front.unattainable) return collapse(deps, city, front, day, out);
@@ -642,7 +659,47 @@ async function frontEvent(deps: FlowDeps, city: City, job: Job, out: OutboundMes
 
 async function handle(deps: FlowDeps, city: City, job: Job, out: OutboundMessage[]): Promise<void> {
   if (job.kind === 'front_event') return frontEvent(deps, city, job, out);
+  if (job.kind === 'night') return nightTurn(deps, city, job.dueDay, out);
   out.push(...(await seedStories(deps, city, job.dueDay)));
+}
+
+// ───────────────────────────── ночь игрока ─────────────────────────────
+
+/** Часы игрока есть всегда: не назвал свой час — по поясу по умолчанию. И задание на ближайшую границу ночи. */
+export function ensureNight(deps: FlowDeps, city: City, now: number, day = now): void {
+  if (!city.dayClock) {
+    city.dayClock = dayClockAt(now, deps.clock.now(), deps.rules.time.night.defaultOffsetHours, false);
+    city.night = isNight(deps.rules, city.dayClock, day);
+    refreshAllFronts(deps, city, day);
+  }
+  if (!city.jobs.some((j) => j.kind === 'night' && (j.state === 'pending' || j.state === 'running'))) {
+    scheduleJob(city, { id: newId(deps, 'job'), kind: 'night', dueDay: nextBoundary(deps.rules, city.dayClock, day) });
+  }
+}
+
+/** Игрок назвал свой местный час: часы города идут от него, граница ночи пересчитывается. */
+export function setLocalTime(deps: FlowDeps, city: City, day: number, hour: number, minute: number): void {
+  city.dayClock = dayClockFromLocal(day, hour, minute);
+  for (const j of city.jobs) if (j.kind === 'night' && j.state === 'pending') j.state = 'done';
+  city.night = isNight(deps.rules, city.dayClock, day);
+  refreshAllFronts(deps, city, day);
+  ensureNight(deps, city, day);
+}
+
+/** Граница ночи: сроки бед меняют ход, утром — одна весть обо всём, что было ночью. */
+async function nightTurn(deps: FlowDeps, city: City, day: number, out: OutboundMessage[]): Promise<void> {
+  const clock = city.dayClock;
+  if (!clock) return;
+  const night = isNight(deps.rules, clock, day);
+  if (night !== Boolean(city.night)) {
+    city.night = night;
+    refreshAllFronts(deps, city, day);
+    if (!night) {
+      const msg = await morningNews(deps, city, day);
+      if (msg) out.push(msg);
+    }
+  }
+  scheduleJob(city, { id: newId(deps, 'job'), kind: 'night', dueDay: nextBoundary(deps.rules, clock, day) });
 }
 
 /**
@@ -657,12 +714,15 @@ async function runDue(deps: FlowDeps, world: World, city: City): Promise<Outboun
   const now = today(deps, world);
   const out: OutboundMessage[] = [];
   recoverRunningJobs(city);
+  ensureNight(deps, city, now, Math.min(now, ...city.jobs.filter((j) => j.state === 'pending').map((j) => j.dueDay)));
   for (let n = 0; n < MAX_JOBS_PER_PASS; n++) {
     const job = dueJobs(city, now)[0];
     if (!job || !claimJob(job)) break;
     try {
+      // Граница ночи сначала меняет время суток: жрец ставит сановников уже по нему.
+      if (job.kind === 'night') await handle(deps, city, job, out);
       out.push(...(await runSteward(deps, city, job.dueDay)));
-      await handle(deps, city, job, out);
+      if (job.kind !== 'night') await handle(deps, city, job, out);
       completeJob(job);
     } catch (err) {
       failJob(job, String(err));

@@ -15,7 +15,7 @@ export interface HeraldInput {
   city: Pick<City, 'name' | 'patronName' | 'priest' | 'notes' | 'brief'>;
   entry: ChronicleEntry;
   /** Развязка — последнее слово об истории. */
-  kind: 'beat' | 'resolution';
+  kind: 'beat' | 'resolution' | 'act' | 'morning';
   /** Кто довёл работу, если довёл сановник. */
   officer: Officer | null;
   history: ChronicleEntry[];
@@ -23,6 +23,8 @@ export interface HeraldInput {
 }
 
 const prompt = loadPrompt(import.meta.url);
+
+const KIND_WORDS = { beat: 'событие', resolution: 'развязка', act: 'этап', morning: 'утро' } as const;
 
 export const herald: StructuredAgent<HeraldInput, NewsRaw, string> = {
   name: 'herald',
@@ -40,7 +42,7 @@ export const herald: StructuredAgent<HeraldInput, NewsRaw, string> = {
     ),
   user: ({ entry, kind, officer }) =>
     [
-      `Повод: ${kind === 'resolution' ? 'развязка' : 'событие'}`,
+      `Повод: ${KIND_WORDS[kind]}`,
       officer ? `Работу вёл: ${officerLine(officer)}` : '',
       `Запись летописи:\n${entry.text}`,
     ]

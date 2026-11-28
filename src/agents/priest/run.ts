@@ -83,7 +83,10 @@ function standingOrderLine(rules: Rules, city: City): string {
   const o = stewardOrder(rules, city);
   const how = o.mode === 'wait' ? `${MODE_WORDS.wait} ${WAIT_WORDS[o.wait]}, потом ставить свободного самой` : MODE_WORDS[o.mode];
   const spare = o.spare.length ? ` Не трогать: ${o.spare.map((s) => city.officers.find((x) => x.office === s)?.name ?? s).join(', ')}.` : '';
-  return `${o.text ? `«${o.text}» — ` : 'Покровитель наказа не давал, по обычаю: '}${how}.${spare}`;
+  const night = o.night ? ' Ночью покровителя ставить сразу, а вести копить до утра.' : ' Ночью тоже ждать его слова.';
+  const quiet = o.quiet ? ' По пустякам не беспокоить: мелкие истории решать самой и молча.' : ' Сообщать и о мелочах.';
+  // Сановник, которого ставит жрец, беду сдерживает, а решает её слово покровителя.
+  return `${o.text ? `«${o.text}» — ` : 'Покровитель наказа не давал, по обычаю: '}${how}; поставленный так сановник беду сдерживает.${night}${quiet}${spare}`;
 }
 
 function queueLines(city: City): string[] {
@@ -108,6 +111,8 @@ export function priestTurnBlock(rules: Rules, city: City, day: number): string {
     const paused = a ? pausedFor(city, a) : null;
     const pausedFront = paused ? findFront(city, paused.frontId) : null;
     const back = pausedFront ? `; потом вернётся к делу «${frontGist(pausedFront)}»` : '';
+    // Сановник жреца сдерживает беду: покровитель может дать ему любое дело, беда тогда пойдёт быстрее.
+    if (a?.hold) return `${officerLine(o)} — по наказу сдерживает беду: ${front ? frontGist(front) : 'беда'}; свободен для слова покровителя`;
     return `${officerLine(o)} — ${a ? `занят: ${step}${front ? frontGist(front) : 'дело'}${a.text ? ` (наказ: ${a.text})` : ''}${back}` : 'свободен'}`;
   });
   const fronts = activeFronts(city).map((f) => frontLine(city, f, day, rules));
