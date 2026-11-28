@@ -112,7 +112,8 @@ function willInput(city: City) {
       title: frontGist(f),
       kind: f.plus ? (deadlineOf(city, f) != null ? 'удобный случай со сроком' : 'удобный случай') : FORM_WORDS[f.form],
       description: f.description,
-      lead: leadLabel(city, f).label,
+      // Сановник жреца беду только сдерживает: для толкователя у неё нет ведущего, приказ её забирает.
+      lead: leadOf(city, f.id)?.hold ? null : leadLabel(city, f).label,
       // Что держит дело: без этого приказ «сбить цепи» не отличить от приказа «удержать островок».
       holders: holdersOf(city, f.id)
         .filter((h) => !h.obj.hidden)

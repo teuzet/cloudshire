@@ -84,8 +84,10 @@ function pastWords(o: WorldObject): string {
 
 /** Объекты для посевщика: стоящие в городе с окрестностью и ушедшие стороны, которые могут вернуться; у всех память. */
 function writerObjects(city: City): WorldObject[] {
+  // Объекты тайн острова историям закрыты: писатель их и не видит, так он не тратит попыток на запретное.
+  const mystery = mysteryObjectIds(city);
   return city.objects
-    .filter((o) => o.status === 'active' || isDeparted(o))
+    .filter((o) => (o.status === 'active' || isDeparted(o)) && !mystery.has(o.id))
     .map((o) => ({
       ...o,
       status: 'active' as const,

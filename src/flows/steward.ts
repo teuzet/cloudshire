@@ -159,7 +159,8 @@ export async function runSteward(deps: FlowDeps, city: City, day: number): Promi
 async function stewardNews(deps: FlowDeps, city: City, front: Front, officer: Officer, hold: boolean, day: number): Promise<OutboundMessage | null> {
   const who = title(deps, officer);
   const she = officer.gender === 'female';
-  const gist = frontGist(front).replace(/[.!]+$/, '');
+  // Название беды, а не её первое описание: после этапа история ушла дальше, а описание осталось прежним.
+  const gist = (front.title || frontGist(front)).replace(/[.!]+$/, '');
   const what = `${gist.charAt(0).toLowerCase()}${gist.slice(1)}`;
   const text = hold
     ? `${who} по наказу ${she ? 'встала' : 'встал'} сдерживать беду, пока покровитель молчит: ${what}. Беда идёт медленнее, но решать её — слово покровителя.`
