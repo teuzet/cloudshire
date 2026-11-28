@@ -75,14 +75,15 @@ describe('наказ: сдержать беду, ночь и пустяки', ()
     expect(tension.clockRate).toBeCloseTo(s.deps.rules.fronts.steward.holdFactor);
   });
 
-  test('днём по наказу «ставь сразу» весть о сдерживании — короткая строка кода, без глашатая', async () => {
+  test('днём по наказу «ставь сразу» о сдерживании — строка кода в разговоре, без вести и без глашатая', async () => {
     const s = await town();
     s.city.steward = { mode: 'act', wait: 'days', spare: [], text: 'ставь сразу' };
     const tension = trouble(s, 0);
     const out = await at(s, 1);
     expect(leadOf(s.city, tension.id)).toMatchObject({ hold: true });
-    expect(out).toHaveLength(1);
-    expect(out[0]!.text).toContain('сдерживать беду');
+    // Отдельной вести нет: строка ложится в разговор, жрец о ней знает.
+    expect(out).toHaveLength(0);
+    expect(s.city.dialog.at(-1)?.text).toContain('сдерживать беду');
     expect(s.llm.callsTo('herald')).toHaveLength(0);
     // Жрец видит, что сановник свободен для слова покровителя.
     const block = priestTurnBlock(s.deps.rules, s.city, 1);

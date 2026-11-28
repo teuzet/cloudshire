@@ -153,10 +153,10 @@ export async function runSteward(deps: FlowDeps, city: City, day: number): Promi
 }
 
 /**
- * Весть о том, что жрец поставил сановника сам. Пишет её код, без модели: это короткая служебная
+ * Запись о том, что жрец поставил сановника сам. Пишет её код, без модели: это короткая служебная
  * строка, а не событие. Ночью она ложится в утреннюю сводку; мелочь при quiet уходит молча.
  */
-async function stewardNews(deps: FlowDeps, city: City, front: Front, officer: Officer, hold: boolean, day: number): Promise<OutboundMessage | null> {
+async function stewardNews(deps: FlowDeps, city: City, front: Front, officer: Officer, hold: boolean, day: number): Promise<null> {
   const who = title(deps, officer);
   const she = officer.gender === 'female';
   // Название беды, а не её первое описание: после этапа история ушла дальше, а описание осталось прежним.
@@ -165,10 +165,10 @@ async function stewardNews(deps: FlowDeps, city: City, front: Front, officer: Of
   const text = hold
     ? `${who} по наказу ${she ? 'встала' : 'встал'} сдерживать беду, пока покровитель молчит: ${what}. Беда идёт медленнее, но решать её — слово покровителя.`
     : `${who} по наказу ${she ? 'взялась' : 'взялся'} за мелкое дело сам${she ? 'а' : ''}: ${what}.`;
-  // Ночью — в утреннюю сводку (record сам откладывает весть); днём — короткая строка от кода.
+  // Отдельной вестью это не идёт: покровитель узнает из разговора со жрецом (строка в диалоге и блок
+  // хода) и из утренней сводки, если это было ночью. Вестей и так хватает.
   const night = Boolean(city.night);
   await record(deps, city, { gist: text, changes: [], source: 'steward', frontId: front.id, day, kind: 'beat', officer, announce: hold && night });
-  if (!hold || night) return null;
-  appendDialog(city, { role: 'priest', text, day, kind: 'news' });
-  return { ownerId: city.ownerId, text, kind: 'news', cityId: city.id };
+  if (hold && !night) appendDialog(city, { role: 'priest', text, day, kind: 'news' });
+  return null;
 }
