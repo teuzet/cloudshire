@@ -16,8 +16,8 @@ const standing = (o: WorldObject | null | undefined): o is WorldObject => Boolea
 
 /**
  * Узлы с прошлым, которые ещё не сыграли снова: id — день, с которого это узел.
- * Якорь (кроме найденного на время дела) держит идущее; то, что спит под якорем, ждёт, когда он
- * падёт; ушедшая сторона может вернуться. Объект, который посев уже взял после этого дня, не ждёт.
+ * Якорь (кроме найденного на время дела), под которым беда уснула, и то, что спит под ним, ждут,
+ * когда он падёт; ушедшая сторона может вернуться. Объект, который посев уже взял после этого дня, не ждёт.
  */
 export function nodesWithPast(city: Pick<City, 'objects' | 'fronts'>): Map<string, number> {
   const out = new Map<string, number>();
@@ -26,9 +26,10 @@ export function nodesWithPast(city: Pick<City, 'objects' | 'fronts'>): Map<strin
     if (!standing(anchor)) continue;
     for (const hold of anchor.holds ?? []) {
       const front = hold.found ? null : findFront(city, hold.frontId);
-      if (!front || front.status !== 'active') continue;
+      // Узел — то, что осталось от сыгранного: якорь, под которым беда уснула. Якорь при идущей
+      // истории — часть этой истории, а не начало следующей: иначе город крутится вокруг одной темы.
+      if (!front || front.status !== 'active' || !isAsleep(front)) continue;
       note(anchor.id, hold.day);
-      if (!isAsleep(front)) continue;
       for (const id of [...frontTouches(city, front), ...(front.livesOn ? [front.livesOn] : [])]) if (standing(findObject(city, id))) note(id, hold.day);
     }
   }

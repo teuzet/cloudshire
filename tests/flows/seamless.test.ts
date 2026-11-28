@@ -1,6 +1,6 @@
 /**
  * Бесшовный мир: стороны уходят, а не стираются, и помнят, что сделал покровитель; развязка истории
- * всегда оставляет след; узел с прошлым ждёт, и каждый второй посев растёт из него.
+ * всегда оставляет след; узел с прошлым ждёт, и каждый третий посев растёт из него.
  */
 
 import { describe, expect, test } from 'vitest';
@@ -110,7 +110,7 @@ describe('бесшовный мир', () => {
     expect(said.some((a) => !a.split(', ').includes('none') && a.includes('fact'))).toBe(true);
   });
 
-  test('каждый второй посев растёт из узла: ушедшая сторона возвращается с новой историей', async () => {
+  test('каждый третий посев растёт из узла: ушедшая сторона возвращается с новой историей', async () => {
     const s = await islandTown();
     const { city } = s;
     city.fronts.push(createFront({ id: 'cut', form: 'deed', origin: 'player', title: 'Сбить цепи', description: 'Сбить цепи ночью, с лодок.', capacity: 2, day: 0 }));
@@ -118,7 +118,7 @@ describe('бесшовный мир', () => {
     findObject(city, 'rebels')!.log = [{ day: 10, text: 'Покровитель пустил их по ветру вместе с островком.' }];
     const raid = (refs: string[]) => ({ id: 'raid', title: 'Обида с моря', fronts: [{ id: 'return', title: 'Островок вернулся', description: 'Островок вернулся с попутным ветром, башня стала крепостью.', impact: 'MINOR', drift: 'SLOW', refs, stake: { stats: { security: -3 } } }] });
     s.llm.script('scenario-writer', toolReply('submit_scenario', raid([])), toolReply('submit_scenario', raid(['rebels'])));
-    city.seeded = 1;
+    city.seeded = s.r.seeding.nodeEvery - 1;
     await plantStory(s.deps, city, 200, 'trouble');
     const calls = s.llm.callsTo('scenario-writer');
     expect(calls).toHaveLength(2);
@@ -129,7 +129,7 @@ describe('бесшовный мир', () => {
     expect(calls[0]!.system).toContain('Покровитель пустил их по ветру');
     const rebels = findObject(city, 'rebels')!;
     expect(rebels).toMatchObject({ status: 'active', out: null, parentId: null, playedDay: 200 });
-    expect(city.seeded).toBe(2);
+    expect(city.seeded).toBe(s.r.seeding.nodeEvery);
     expect(nodesWithPast(city).has('rebels')).toBe(false);
 
     // Следующий посев узла не требует.
