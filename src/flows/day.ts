@@ -162,7 +162,9 @@ async function finish(deps: FlowDeps, city: City, h: Happening, source: readonly
   const msg = await record(deps, city, h);
   if (msg) out.push(msg);
   // Делу рядом важно, что стало с людьми, местами и вещами, а не как это отозвалось в жизни города.
-  const lines = describeChanges(deps.rules, source)
+  // Опора, вставшая или павшая, живёт своей связью и в описании дела не нужна: иначе беда,
+  // которую опора остановила, переписывается как уже решённая.
+  const lines = describeChanges(deps.rules, source.filter((c) => c.kind !== 'front_held' && c.kind !== 'front_freed'))
     .filter((l) => !l.startsWith('В жизни города'))
     .map((l) => l.replace(/\. В жизни города: .*$/, ''));
   await refreshAfterChange(deps, city, source, except, lines.length ? lines.join('. ') : h.gist, h.day);
