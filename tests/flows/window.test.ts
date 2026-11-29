@@ -131,7 +131,7 @@ describe('срок истории — отдельные часы', () => {
     const { city } = s;
     const [a, b] = s.fronts;
     const day = await now(s);
-    const base = { changes: [], day, officer: null, announce: true } as const;
+    const base = { changes: [], day, officer: null, announce: true };
     expect(await record(s.deps, city, { ...base, gist: 'На башне зажглись фонари.', source: 'milestone', frontId: a!.id, kind: 'beat' })).not.toBeNull();
     expect(await record(s.deps, city, { ...base, gist: 'Фонари горят и днём.', source: 'milestone', frontId: b!.id, kind: 'beat' })).toBeNull();
     expect(await record(s.deps, city, { ...base, gist: 'Хранитель вернулся с башни.', source: 'milestone', frontId: b!.id, kind: 'act' })).not.toBeNull();
