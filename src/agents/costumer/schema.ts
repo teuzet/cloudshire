@@ -14,6 +14,14 @@ export const costumeSchema = z.object({
     })
     .nullable()
     .default(null),
+  secret: z
+    .object({
+      type: z.enum(OBJECT_TYPES),
+      name: z.string().trim().min(1).max(80),
+      description: z.string().trim().min(1).max(560),
+    })
+    .nullable()
+    .default(null),
   hindrance: z
     .object({
       effect: z.enum(HINDRANCE_EFFECTS),

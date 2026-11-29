@@ -356,7 +356,7 @@ function withoutSuccessor(city: City, stages: ProjectStage[]): ProjectStage[] {
   return stages.filter((s, i) => i <= cut || !(s.result.kind === 'new_object' && s.result.type === 'person'));
 }
 
-/** Узнавать нечего: жрец говорит это до начала дела, как о недостижимом. */
+/** Чем поиск не может начаться: неясно, о чём он, или остальное — приз другого идущего дела. */
 function revealBlock(city: City, about: HiddenAbout): string | null {
   const front = about.frontId ? findFront(city, about.frontId) : null;
   const obj = about.objectId ? findObject(city, about.objectId) : null;
@@ -366,7 +366,8 @@ function revealBlock(city: City, about: HiddenAbout): string | null {
   // Остальное — приз идущего дела: его открывает только успех самого дела.
   const prize = prizeFronts(city, about)[0];
   if (prize) return `Расспросами больше ничего не узнать (${subject}): остальное откроется, только когда будет доведено до конца «${frontGist(prize)}».`;
-  return `Узнавать больше нечего: всё, что можно узнать здесь (${subject}), городу уже известно.`;
+  // Скрытого нет: дело всё равно идёт, а вернувшись, люди честно говорят, что нового не нашли.
+  return null;
 }
 
 /** Чем этап не может начаться: того, что он меняет, больше нет. */

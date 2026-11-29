@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { hiddenAbout } from '../../src/core/world/hidden.js';
 import { toolReply } from '../../src/adapters/llm/fake.js';
 import { priestTurnBlock } from '../../src/agents/priest/run.js';
 import type { City, Front } from '../../src/core/city.js';
@@ -199,6 +200,22 @@ describe('баллиста: от приказа до результата', () =
     expect(city.objects.find((o) => o.id === front.siteId)).toMatchObject({ status: 'active', temporary: false });
     expect(city.objects.some((o) => o.name === 'Великая баллиста')).toBe(false);
     expect(city.officers.every((o) => !o.assignmentId)).toBe(true);
+  });
+});
+
+describe('тайна осложнения', () => {
+  test('у непонятного в событии есть настоящая причина: она скрыта, замешана в беде и находится поиском', async () => {
+    const s = await town(['touched-resist'], fireAlways('risky'));
+    const { city } = s;
+    const front = await start(s, 'risky');
+    s.llm.script('costumer', costume('Квартал перекрыл подвоз', { secret: { type: 'person', name: 'Подкупленный старшина', description: 'Старшина квартала взял деньги у соперников стройки и подбивает людей.' } }));
+    await next(s, front);
+    const threat = city.fronts.at(-1)!;
+    const secret = city.objects.find((o) => o.name.toLowerCase().includes('подкупленный старшина'))!;
+    expect(secret).toMatchObject({ hidden: true });
+    expect(threat.refs).toContain(secret.id);
+    expect(hiddenAbout(city, { frontId: threat.id, objectId: null })).toContainEqual({ kind: 'object', objectId: secret.id });
+    expect(city.chronicle.map((e) => e.text).join(' ').toLowerCase()).not.toContain('подкупленный');
   });
 });
 

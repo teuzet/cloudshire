@@ -138,14 +138,17 @@ describe('узнать скрытое', () => {
     expect(out.say).toContain('остальное откроется, только когда будет доведено до конца «Стража ищет, кто ворует зерно»');
   });
 
-  test('узнавать нечего: жрец слышит это до начала дела', async () => {
+  test('узнавать нечего: дело всё равно идёт, а люди возвращаются и честно говорят, что нового нет', async () => {
     const s = await granary();
     const { city } = s;
     ask(s, null, 'hall', 'Узнать, что творится в ратуше');
     const before = city.fronts.length;
     const out = await playerWill(s.deps, city, 'keeper', 'Узнай, что творится в ратуше', 0);
-    expect(out).toMatchObject({ ok: false });
-    expect(out.say).toContain('Узнавать больше нечего: всё, что можно узнать здесь (Ратуша), городу уже известно.');
-    expect(city.fronts).toHaveLength(before);
+    expect(out).toMatchObject({ ok: true });
+    expect(city.fronts).toHaveLength(before + 1);
+    const deed = city.fronts.at(-1)!;
+    await finish(s, deed);
+    expect(deed.status).toBe('done');
+    expect(lastUser(s.llm.callsTo('beat-writer').at(-1)!)).toContain('Люди возвращаются с тем же, что город уже знал');
   });
 });

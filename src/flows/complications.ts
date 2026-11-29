@@ -25,7 +25,7 @@ import { findObject } from '../core/world/objects.js';
 import { applyStake } from '../core/world/stake.js';
 import { themeNames } from '../core/world/themes.js';
 import { judgeAlignment } from '../agents/alignment-judge/run.js';
-import { dressEvent } from '../agents/costumer/run.js';
+import { dressEvent, type Costume } from '../agents/costumer/run.js';
 import { rewriteDescription } from '../agents/description-rewriter/run.js';
 import { composeDynamic } from '../agents/dynamics-composer/run.js';
 import { appraiseRisk } from '../agents/risk-appraiser/run.js';
@@ -262,6 +262,7 @@ export async function complicate(
       day,
       rng: deps.random.rng,
     });
+    changes.push(...plantSecret(deps, city, front, costume.secret, role ? [role.id] : [], ctx));
     front.key = await seal(deps, city, front, { hint: plan.helps });
     city.fronts.push(front);
     changes.push({ kind: 'front_opened', frontId: front.id, title: frontGist(front), form: front.form, plus: false });
@@ -305,10 +306,30 @@ export async function complicate(
     day,
     rng: deps.random.rng,
   });
+  changes.push(...plantSecret(deps, city, front, costume.secret, [hit.id], ctx));
   if (front.form !== 'clock') front.key = await seal(deps, city, front, { hint: plan.helps });
   city.fronts.push(front);
   changes.push({ kind: 'front_opened', frontId: front.id, title: frontGist(front), form: front.form, plus: false });
   return born({ changes, gist: costume.rumor });
+}
+
+/**
+ * Тайна осложнения: то, что на самом деле стоит за непонятным в событии. Она скрыта и замешана
+ * в событии, поэтому её находит поиск, а когда беду отводят, она открывается сама.
+ * Если скрытый участник у события уже есть, второй не нужен.
+ */
+function plantSecret(
+  deps: FlowDeps,
+  city: City,
+  front: Front,
+  secret: Costume['secret'],
+  refs: string[],
+  ctx: Parameters<typeof applyStake>[3],
+): Change[] {
+  if (!secret || front.refs.some((id) => findObject(city, id)?.hidden)) return [];
+  const made = applyStake(deps.rules, city, [{ op: 'create', object: { ...secret, points: { prosperity: 0, security: 0, knowledge: 0, influence: 0 }, refs, hidden: true }, result: true }], ctx);
+  if (made.resultId) front.refs.push(made.resultId);
+  return made.changes;
 }
 
 /** Что на кону, когда ломается вещь на слове: цена того, что она держит, не меньше малого удара. */

@@ -48,6 +48,13 @@ export interface Costume {
   outburst: string;
   newObject: { type: ObjectType; name: string; description: string } | null;
   hindrance: { effect: HindranceEffect; counters: string[] } | null;
+  /** Что на самом деле стоит за непонятным в событии: город узнает это, только если станет искать. */
+  secret: { type: ObjectType; name: string; description: string } | null;
+}
+
+/** Род события, у которого может быть тайна: то, что тянется и что можно расследовать. */
+export function mayHideSecret(shape: Shape): boolean {
+  return shape === 'tension' || shape === 'threat' || shape === 'clock';
 }
 
 /** Род события, после которого на работе остаётся помеха. */
@@ -72,6 +79,7 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
       `Имена для новых людей: ${names.length ? names.join(', ') : 'личных имён не давай, называй людей по ремеслу'}`,
       needsNew ? `Нужен новый участник: да. Его роль в событии: ${NEW_ROLE[shape]}` : 'Нужен новый участник: нет',
       `Помеха после события: ${leavesHindrance(shape) ? 'да' : 'нет'}`,
+      `Тайна у события: ${mayHideSecret(shape) ? 'может быть' : 'нет'}`,
     ),
   check: (raw, input) => {
     if (input.needsNew && !raw.new_object) return 'нужен новый участник в поле new_object';
@@ -85,6 +93,7 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
     outburst: raw.outburst,
     newObject: input.needsNew ? raw.new_object : null,
     hindrance: leavesHindrance(input.shape) ? raw.hindrance : null,
+    secret: mayHideSecret(input.shape) ? raw.secret : null,
   }),
 };
 

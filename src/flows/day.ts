@@ -442,7 +442,7 @@ async function complete(deps: FlowDeps, city: City, front: Front, day: number, o
   rememberSides(deps.rules, city, front, day);
   const result = applied.resultId ? findObject(city, applied.resultId) : null;
   // Что дело узнало: это и есть его итог, рассказчик называет его прямо.
-  const found = front.stake.some((op) => op.op === 'uncover') ? foundWords(applied.changes) : null;
+  const found = front.stake.some((op) => op.op === 'uncover') ? (foundWords(applied.changes) ?? NOTHING_FOUND) : null;
   if (result) {
     result.themes = await tryAgent(deps, 'theme-tagger', () => tagThemes(deps.agents, { subject: briefOf(result), themes: themeNames(city) }), []);
   }
@@ -500,6 +500,9 @@ async function complete(deps: FlowDeps, city: City, front: Front, day: number, o
     }
   }
 }
+
+/** Поиск, которому нечего было открыть: люди возвращаются и говорят это прямо. */
+const NOTHING_FOUND = 'Люди возвращаются с тем же, что город уже знал: всё, что здесь можно было разузнать, известно, и нового никто не рассказал.';
 
 /** Что открыло дело «узнать»: улика или участник. */
 function foundWords(changes: readonly Change[]): string | null {
