@@ -174,7 +174,7 @@ export async function patronMessage(
     const local = city.dayClock?.told ? null : bareTime(args.text);
     if (local) {
       setLocalTime(deps, city, day, local.hour, local.minute);
-      reply = { kind: 'reply', text: localTimeWords(local), acted: false, manaLeft: Math.floor(city.mana.value) };
+      reply = { kind: 'reply', text: localTimeWords(local, city.priest), acted: false, manaLeft: Math.floor(city.mana.value) };
     } else if (!canAfford(city, turnCost(deps.rules, { acted: false }))) {
       reply = { kind: 'no_mana', text: 'Алтарь молчит: веры не хватает, чтобы жрец услышал тебя. Она прибудет со временем.' };
     } else {

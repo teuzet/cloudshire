@@ -71,8 +71,10 @@ export function bareTime(text: string): { hour: number; minute: number } | null 
   return m ? { hour: Number(m[1]), minute: Number(m[2]) } : null;
 }
 
-export function localTimeWords(t: { hour: number; minute: number }): string {
+/** Ответ на названный час. `priest` — когда отвечает сам жрец: он говорит о себе в первом лице. */
+export function localTimeWords(t: { hour: number; minute: number }, priest?: { gender: 'male' | 'female' } | null): string {
   const hh = String(t.hour).padStart(2, '0');
   const mm = String(t.minute).padStart(2, '0');
+  if (priest) return `Запомнил${priest.gender === 'female' ? 'а' : ''}: у тебя сейчас ${hh}:${mm}. Ночью по твоему времени город живёт тише, а утром я расскажу, что было.`;
   return `Запомнил: у тебя сейчас ${hh}:${mm}. Ночью по твоему времени город живёт тише, а утром жрец расскажет, что было.`;
 }
