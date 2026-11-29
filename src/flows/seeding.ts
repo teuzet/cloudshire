@@ -8,7 +8,7 @@
 import { nightOf } from '../core/world/night.js';
 import { scheduleJob } from '../core/jobs.js';
 import type { Change } from '../core/world/changes.js';
-import { activeFronts, closeFront, endersOf, frontObjectIds } from '../core/world/fronts.js';
+import { activeFronts, closeFront, endersOf, frontGist, frontObjectIds } from '../core/world/fronts.js';
 import { leadOf } from '../core/world/assignments.js';
 import { monthsToDays, rawToPoints } from '../core/world/numbers.js';
 import { mysteryObjectIds } from '../core/lore.js';
@@ -197,7 +197,9 @@ async function plant(deps: FlowDeps, city: City, day: number, kind: Kind | null)
   for (const front of fronts) refreshFront(deps, city, front, day);
   // Скрытое в истории город пока не видел: оно не идёт ни в весть, ни в хронику.
   const seen = objects.filter((o) => !o.hidden);
-  const gist = [...seen.map((o) => `${o.name}. ${o.description}`), ...(seen.length ? [] : fronts.map((f) => f.description))].join('\n');
+  // Удача уходит, если за неё не взяться: покровитель должен услышать, чем можно воспользоваться.
+  const chances = fronts.filter((f) => f.plus);
+  const gist = [...seen.map((o) => `${o.name}. ${o.description}`), ...(seen.length ? chances : fronts).map((f) => f.description)].join('\n');
   const changes: Change[] = [...back, ...seen.map((o): Change => ({
     kind: 'object_created',
     objectId: o.id,
@@ -207,7 +209,7 @@ async function plant(deps: FlowDeps, city: City, day: number, kind: Kind | null)
     temporary: false,
     hidden: o.hidden,
     story: true,
-  }))];
+  })), ...chances.map((f): Change => ({ kind: 'front_opened', frontId: f.id, title: frontGist(f), form: f.form, plus: true }))];
   return record(deps, city, { gist: gist || planted.pitch || planted.title, changes, source: 'scenario', frontId: fronts[0]?.id ?? null, day, kind: 'beat', officer: null, announce: true });
 }
 

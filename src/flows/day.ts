@@ -565,8 +565,14 @@ async function onDeadline(deps: FlowDeps, city: City, front: Front, day: number,
   }
   // Удобный случай просто уходит.
   if (front.plus) {
+    // Удача посаженной истории — заметное событие: что она ушла, покровитель узнаёт, иначе она пропадает молча.
+    // Мелкий случай из осложнения уходит тихо.
+    const lead = leadLabel(city, front, true);
+    const loud = front.origin === 'story';
+    const gist = !loud ? `Случай упущен: ${frontGist(front)}.` : lead.label ? `${lead.label} не успел${lead.officer?.gender === 'female' ? 'а' : ''} воспользоваться случаем, и он ушёл: ${frontGist(front)}.` : `Случай ушёл, за него так никто и не взялся: ${frontGist(front)}.`;
     const changes = closeFront(deps.rules, city, front, 'cancelled', day, { outcome: 'expired' });
-    await record(deps, city, { gist: `Случай упущен: ${frontGist(front)}.`, changes, source: 'deadline', frontId: front.id, day, kind: 'resolution', officer: null, announce: false });
+    const msg = await record(deps, city, { gist, changes, source: 'deadline', frontId: front.id, day, kind: 'resolution', officer: lead.officer, announce: loud });
+    if (msg) out.push(msg);
     return;
   }
   // Часы пришли. У окна истории это уход того, с чем пришёл случай: он уносит всё, что на нём было и жило.
