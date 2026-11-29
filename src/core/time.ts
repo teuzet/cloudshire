@@ -109,6 +109,6 @@ export function spanBand(days: number): string {
   if (d <= 18) return 'дни';
   if (d <= 65) return 'недели';
   if (d <= 160) return 'сезон';
-  if (d <= 400) return 'год';
+  if (d <= 400) return 'около года';
   return 'годы';
 }
