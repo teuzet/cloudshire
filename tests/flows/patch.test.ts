@@ -89,7 +89,7 @@ describe('вещь из приказа держит то, что идёт ряд
     expect(warden).toContain('Здесь находится: Башня на островке.');
     expect(warden).not.toContain('На этом держится');
     // Оценщик вклада знает, что удержание посчитано отдельно, и не считает его второй раз.
-    expect(lastUser(s.llm.callsTo('contribution-appraiser').at(-1)!)).toContain('Отдельно посчитано: пока есть Причальные цепи, не случится: «Островок с фонарями отчалит');
+    expect(lastUser(s.llm.callsTo('contribution-appraiser').at(-1)!)).toContain('Отдельно посчитано: пока есть Причальные цепи, остановлено: «Островок с фонарями отчалит');
 
     // Цепи сами городу ничего не дают: вся цена — удержание. Часы унесли бы поиск в башне.
     const deed = city.fronts.at(-1)!;
@@ -97,10 +97,10 @@ describe('вещь из приказа держит то, что идёт ряд
     expect(toll).toBe(find.capacity);
     expect(deed.capacity).toBeCloseTo(toll * s.r.fronts.hold.price.stop);
     expect(deed.links).toEqual([{ frontId: clock.id, effect: 'stop', price: deed.capacity }]);
-    expect(out.say).toContain('Когда будет готово: пока есть Причальные цепи, не случится: «Островок с фонарями отчалит и уйдёт вместе с башней');
+    expect(out.say).toContain('Когда будет готово: пока есть Причальные цепи, остановлено: «Островок с фонарями отчалит и уйдёт вместе с башней');
 
     // Пока цепи куют, жрец видит, что они переменят.
-    expect(priestTurnBlock(s.r, city, 0)).toContain('когда будет готово: пока есть Причальные цепи, не случится: «Островок с фонарями отчалит');
+    expect(priestTurnBlock(s.r, city, 0)).toContain('когда будет готово: пока есть Причальные цепи, остановлено: «Островок с фонарями отчалит');
 
     // Пока цепей нет, срок идёт; с готовыми цепями гонки больше нет.
     expect(deadlineOf(city, find)).toBe(clock.deadlineDay);
@@ -109,7 +109,7 @@ describe('вещь из приказа держит то, что идёт ряд
     expect(named(city, 'Причальные цепи').holds).toMatchObject([{ frontId: clock.id, effect: 'stop' }]);
     expect(clock).toMatchObject({ status: 'active', deadlineDay: null });
     expect(deadlineOf(city, find)).toBeNull();
-    expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).toContain('Пока есть Причальные цепи, не случится: «Островок с фонарями отчалит');
+    expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).toContain('Пока есть Причальные цепи, остановлено: «Островок с фонарями отчалит');
     // Жрец видит, на чём держится поиск и чем удержан срок.
     const state = priestTurnBlock(s.r, city, 200);
     expect(state).toContain('пока есть Причальные цепи: срок не идёт');

@@ -120,7 +120,7 @@ type HeldWords = Record<HoldEffect, (title: string, name: string) => string>;
 /** Якорь встал, словами мира: что теперь иначе и благодаря чему. */
 export const HELD_WORDS: Record<'clock' | 'work', HeldWords> = {
   clock: {
-    stop: (t, n) => `Пока есть ${n}, не случится: «${t}»`,
+    stop: (t, n) => `Пока есть ${n}, остановлено: «${t}»`,
     slow: (t, n) => `Пока есть ${n}, медленнее надвигается: «${t}»`,
     hurry: (t, n) => `Пока есть ${n}, быстрее надвигается: «${t}»`,
     riskier: (t, n) => `Пока есть ${n}, опаснее стало: «${t}»`,

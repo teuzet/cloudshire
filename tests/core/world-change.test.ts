@@ -150,7 +150,7 @@ describe('сценарий', () => {
     // Цепи готовы: срок встал, пока они целы.
     const made = applyStake(r, city, moor.stake, { day: 30, newId });
     const chains = city.objects.find((o) => o.name === 'Причальные цепи')!;
-    expect(describeChanges(r, made.changes)).toContain('Пока есть Причальные цепи, не случится: «Островок унесёт ветром»');
+    expect(describeChanges(r, made.changes)).toContain('Пока есть Причальные цепи, остановлено: «Островок унесёт ветром»');
     expect(clock).toMatchObject({ deadlineDay: null, sleepLeft: end - 30 });
     expect(deadlineOf(city, search)).toBeNull();
 

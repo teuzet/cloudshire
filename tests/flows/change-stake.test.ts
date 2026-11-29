@@ -194,7 +194,7 @@ describe('изменённое отпускает то, что держало', 
     const out = await playerWill(s.deps, city, 'marshal', 'Перерубите цепи островка', 0);
     expect(out.ok).toBe(true);
     const asked = lastUser(s.llm.callsTo('influence-appraiser').at(-1)!);
-    expect(asked).toContain(`Сейчас так: Пока есть Причальные цепи, не случится: «${frontGist(drift)}»`);
+    expect(asked).toContain(`Сейчас так: Пока есть Причальные цепи, остановлено: «${frontGist(drift)}»`);
     const deed = city.fronts.at(-1)!;
     expect(deed.stake).toContainEqual({ op: 'release', target: 'chains', frontId: drift.id, effect: 'stop' });
     expect(deed.links ?? []).toEqual([]);

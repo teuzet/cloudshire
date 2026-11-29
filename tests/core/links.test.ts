@@ -348,7 +348,7 @@ describe('условия фронта изменились: обновляютс
     const at = (id: string) => nearWords(city, city.objects.find((o) => o.id === id)!);
     expect(at('tower')).toBe('Находится здесь: Прибившийся островок. На этом держится: «Найти рецепт в башне».');
     expect(at('islet')).toBe('Здесь находится: Башня на островке. На этом держится: «Островок уносит ветром».');
-    expect(at(made.resultId!)).toBe('Пока есть это, не случится: «Островок уносит ветром».');
+    expect(at(made.resultId!)).toBe('Пока есть это, остановлено: «Островок уносит ветром».');
     expect(at('pier')).toBe('');
     // Скрытое названо только тем, кому можно.
     city.objects.push(createObject(r, { id: 'vault', type: 'object', name: 'Тайник в башне', description: 'Замурованная ниша.', parentId: 'tower', hidden: true, day: 0 }));
@@ -359,7 +359,7 @@ describe('условия фронта изменились: обновляютс
   test('перемены якоря словами мира', () => {
     const city = islet();
     const made = applyStake(r, city, [chains()], ctx(40));
-    expect(describeChanges(r, made.changes)).toEqual(['Появилось: Цепи (вещь)', 'Пока есть Цепи, не случится: «Островок уносит ветром»']);
+    expect(describeChanges(r, made.changes)).toEqual(['Появилось: Цепи (вещь)', 'Пока есть Цепи, остановлено: «Островок уносит ветром»']);
     const out = applyStake(r, city, [{ op: 'delete', target: made.resultId! }], ctx(50, 4));
     expect(describeChanges(r, out.changes)).toEqual(['Исчезло: Цепи', 'Опоры больше нет: Цепи. Снова надвигается: «Островок уносит ветром»']);
   });
