@@ -479,6 +479,7 @@ fronts:
       helps: уступка в оплате или отдыхе, уважение к старшим мастерам
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: refusal
@@ -499,6 +500,7 @@ fronts:
       helps: договориться с задетыми, дать им долю или показать твёрдость
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -519,6 +521,7 @@ fronts:
       helps: работать там и тогда, где противник не достанет; договориться с ним; поставить охрану
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -539,6 +542,7 @@ fronts:
       helps: подкрепить слово делом; найти, кто его подтачивает; дать людям новый повод верить
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: feud
@@ -559,6 +563,7 @@ fronts:
       helps: уступка задетым, общее дело с ними или защита результата
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -579,6 +584,7 @@ fronts:
       helps: прогнать, выкупить или переселить занявших
       needsNew: true
       newHidden: false
+      mystery: false
       requires: noLead
       minStep: normal
       engine: feud
@@ -599,6 +605,7 @@ fronts:
       helps: дать передышку, подменить другим источником, вложиться в починку
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -619,6 +626,7 @@ fronts:
       helps: отвести вред от соседей, возместить ущерб, изменить порядок работ
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -639,6 +647,7 @@ fronts:
       helps: разобрать последствия и наладить надзор
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: risky
       engine: crisis
@@ -659,6 +668,7 @@ fronts:
       helps: быстро изучить находку и приставить к ней знающих людей
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -679,6 +689,7 @@ fronts:
       helps: закрепить результат за городом, поделить выгоду или найти противовес
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -699,6 +710,7 @@ fronts:
       helps: розыск виновника, надзор и ясные правила пользования
       needsNew: true
       newHidden: true
+      mystery: false
       requires: null
       minStep: normal
       engine: betrayal
@@ -719,6 +731,7 @@ fronts:
       helps: найти старому новое применение или слить его с новым
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -739,6 +752,7 @@ fronts:
       helps: дать разрешение, место или малую помощь подражателям
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -759,6 +773,7 @@ fronts:
       helps: дать группе дело и место или твёрдо очертить её права
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -779,6 +794,7 @@ fronts:
       helps: "укрыть место работ, работать в затишье, позвать тех, кто читает погоду"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -799,6 +815,7 @@ fronts:
       helps: "провести обряд, спросить жрецов, показать людям, что работа угодна покровителю"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: ideology
@@ -819,6 +836,7 @@ fronts:
       helps: "найти другой источник, урезать расход, договориться с теми, кто держит запас"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -839,6 +857,7 @@ fronts:
       helps: "найти других поставщиков, заключить долгий уговор, напомнить о долге перед городом"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: refusal
@@ -859,6 +878,7 @@ fronts:
       helps: "поднять плату, дать почёт старшим мастерам, договориться с тем, кто переманивает"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -879,6 +899,7 @@ fronts:
       helps: "открыто показать работу, позвать уважаемых свидетелей, найти, кто пустил слух"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -899,6 +920,7 @@ fronts:
       helps: "поставить стражу, расспросить работников, искать, кому работа мешает"
       needsNew: true
       newHidden: true
+      mystery: false
       requires: null
       minStep: hard
       engine: betrayal
@@ -919,6 +941,7 @@ fronts:
       helps: "проверить сделанное, сменить мастеров или способ работы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: crisis
@@ -939,6 +962,7 @@ fronts:
       helps: "разобрать завал, помочь раненым, поставить надёжные опоры"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: crisis
@@ -959,6 +983,7 @@ fronts:
       helps: "вернуть часть сил на обычную службу, найти подмену на время"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: refusal
@@ -979,6 +1004,7 @@ fronts:
       helps: "поделиться запасом, ввести меру, привезти нужное со стороны"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -999,6 +1025,7 @@ fronts:
       helps: "отвадить или переселить существ, оградить соседнее, позвать знающих"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1019,6 +1046,7 @@ fronts:
       helps: "встретиться с ними, предложить долю выгоды или почёта"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1039,6 +1067,7 @@ fronts:
       helps: "принять помощь, дать добровольцам старшего и понятное дело"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1059,6 +1088,7 @@ fronts:
       helps: "записать приём, дать мастерам учеников, опробовать его на другом деле"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -1079,6 +1109,7 @@ fronts:
       helps: "назначить хранителей, выделить постоянную долю, передать в руки общины"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: refusal
@@ -1099,6 +1130,7 @@ fronts:
       helps: "ввести порядок и очередь, расширить готовое, назначить плату"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -1119,6 +1151,7 @@ fronts:
       helps: "дать им долю, сделать что-то и для них, позвать их старших на открытие"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1139,6 +1172,7 @@ fronts:
       helps: "устроить праздник, позвать гостей, рассказать о деле соседям"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -1159,6 +1193,7 @@ fronts:
       helps: "показать им готовое, дать доступ и малую помощь"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -1179,6 +1214,7 @@ fronts:
       helps: "прикрыть уязвимое, дать временную опору, наладить снабжение в обход"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -1199,6 +1235,7 @@ fronts:
       helps: "открыто разобрать, что случилось, помочь пострадавшим, защитить тех, на кого показывают"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: feud
@@ -1219,6 +1256,7 @@ fronts:
       helps: "дать временный кров и работу, поселить с согласия соседей"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: dilemma
@@ -1239,6 +1277,7 @@ fronts:
       helps: "поставить охрану, переписать уцелевшее, найти скупщиков"
       needsNew: true
       newHidden: true
+      mystery: false
       requires: null
       minStep: safe
       engine: betrayal
@@ -1259,6 +1298,7 @@ fronts:
       helps: "поддержать их, дать им право и средства, записать урок"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -1279,6 +1319,7 @@ fronts:
       helps: "быстро разобрать завалы, переписать и вывезти уцелевшее"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1300,6 +1341,7 @@ fronts:
       helps: подготовить город к встрече с соседями
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -1321,6 +1363,7 @@ fronts:
       helps: изучить свойство и найти ему применение
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -1341,6 +1384,7 @@ fronts:
       helps: "вывести вредителей, убрать приманку, сторожить припасы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1361,6 +1405,7 @@ fronts:
       helps: "обойти гнездовье, перенести его с знающими людьми, дождаться вылета"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1381,6 +1426,7 @@ fronts:
       helps: "разведать грунт, укрепить основание, сместить работы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1401,6 +1447,7 @@ fronts:
       helps: "обряд перенесения, новое место упокоения, слово храма"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1421,6 +1468,7 @@ fronts:
       helps: "проба обоих способов на малом, слово признанного старшего, раздел участков"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -1441,6 +1489,7 @@ fronts:
       helps: "пересчитать замысел, позвать знающих, сделать пробную часть"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: discovery
@@ -1461,6 +1510,7 @@ fronts:
       helps: "отделить больных, дать отдых и уход, позвать лекарей"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1481,6 +1531,7 @@ fronts:
       helps: "счёт и замки, ночной сторож, расспросы скупщиков"
       needsNew: true
       newHidden: true
+      mystery: false
       requires: null
       minStep: normal
       engine: betrayal
@@ -1501,6 +1552,7 @@ fronts:
       helps: "разобрать разбитое, укрыть место работ, поставить дозор за небом"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: crisis
@@ -1521,6 +1573,7 @@ fronts:
       helps: "найти причину, позвать жрецов и знающих, показать людям, что место безопасно"
       needsNew: true
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -1541,6 +1594,7 @@ fronts:
       helps: "выкуп, обмен, доля в готовом"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -1561,6 +1615,7 @@ fronts:
       helps: "выследить или отвадить зверя, оградить место, позвать охотников"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: crisis
@@ -1581,6 +1636,7 @@ fronts:
       helps: "выслушать его при всех, спросить жрецов, найти в видении то, что можно исполнить"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -1601,6 +1657,7 @@ fronts:
       helps: "смены и подмена, помощь на их полях, плата вперёд"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1621,6 +1678,7 @@ fronts:
       helps: "почёт и отдых мастеру, ученики при нём, запись его приёмов"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: refusal
@@ -1641,6 +1699,7 @@ fronts:
       helps: "обряд на месте работ, разговор со служителями, дар храму"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -1661,6 +1720,7 @@ fronts:
       helps: "тихие часы, объезд для возов, доля соседям в готовом"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1681,6 +1741,7 @@ fronts:
       helps: "отвести стоки, сменить место отвалов, дать угодью отдых"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1701,6 +1762,7 @@ fronts:
       helps: "уважить обычай обрядом, изменить ход работ, дать хранителям слово"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -1721,6 +1783,7 @@ fronts:
       helps: "срок службы у новых работ, доля старому ремеслу, почёт его мастерам"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -1741,6 +1804,7 @@ fronts:
       helps: "починка за счёт работ, другой путь для возов, мера на груз"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1761,6 +1825,7 @@ fronts:
       helps: "отметить знамение обрядом, позвать людей на работу"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: ideology
@@ -1781,6 +1846,7 @@ fronts:
       helps: "собрать больше рук, работать в две смены, отложить прочее"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1801,6 +1867,7 @@ fronts:
       helps: "разобрать запись, расспросить стариков, опробовать старый приём"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -1821,6 +1888,7 @@ fronts:
       helps: "принять помощь, обеспечить корм и уход, отблагодарить хозяев"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1841,6 +1909,7 @@ fronts:
       helps: "приставить к нему наставника, дать трудную часть работы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -1861,6 +1930,7 @@ fronts:
       helps: "отрядить людей на добычу, найти добру применение"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1881,6 +1951,7 @@ fronts:
       helps: "общий стол и общая часть работы, слово уважаемого посредника"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -1901,6 +1972,7 @@ fronts:
       helps: "принять пришедших, отблагодарить певцов, дать делу имя"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -1921,6 +1993,7 @@ fronts:
       helps: "укрепить слабое место, сменить материал, назначить осмотры"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -1941,6 +2014,7 @@ fronts:
       helps: "переделать малую часть, возместить соседям, найти им новое место"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -1961,6 +2035,7 @@ fronts:
       helps: "клятва мастеров, свой знак на изделиях, выгодный уговор с соседями"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: betrayal
@@ -1981,6 +2056,7 @@ fronts:
       helps: "новое дело для артели, место при готовом, земля или ремесло"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -2001,6 +2077,7 @@ fronts:
       helps: "слово храма о новом, обряд в его честь, ясный рассказ о том, как оно сделано"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -2021,6 +2098,7 @@ fronts:
       helps: "почётное место при новом, заказ по их умению, ученики"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: feud
@@ -2041,6 +2119,7 @@ fronts:
       helps: "держать старый способ в исправности, учения, запас на случай потери"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: success
@@ -2061,6 +2140,7 @@ fronts:
       helps: "сетки и сторожа, отвлекающая подкормка в стороне, знатоки повадок"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2081,6 +2161,7 @@ fronts:
       helps: "наблюдение и записи, слово жрецов, поиск причины в самом устройстве"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -2101,6 +2182,7 @@ fronts:
       helps: "растяжки и щиты, отвод молнии, укрытие на время бури"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2121,6 +2203,7 @@ fronts:
       helps: "наставник и кров ученикам, порядок учения"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -2141,6 +2224,7 @@ fronts:
       helps: "послать к ним мастеров, дать чертёж, договориться о доле"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -2161,6 +2245,7 @@ fronts:
       helps: "выбрать малое дело рядом, оставить артели старшего"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2181,6 +2266,7 @@ fronts:
       helps: "угощение и обряд, место празднику в городском обычае"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: success
@@ -2202,6 +2288,7 @@ fronts:
       helps: "копить запас, найти знатоков чужого спроса, беречь качество"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2222,6 +2309,7 @@ fronts:
       helps: "устав и старший, знак от города, общее учение со стражей"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2242,6 +2330,7 @@ fronts:
       helps: "чистая вода и кров, лекари, отделение больных"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -2262,6 +2351,7 @@ fronts:
       helps: "слово жреца к пострадавшим, дело, в котором видна забота покровителя, общий обряд"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: ideology
@@ -2282,6 +2372,7 @@ fronts:
       helps: "собрать уцелевших мастеров, записать приёмы, дать учеников"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -2302,6 +2393,7 @@ fronts:
       helps: "облава, уборка падали и припасов, костры и сторожа"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -2322,6 +2414,7 @@ fronts:
       helps: "помощь на первое время, твёрдое слово о восстановлении, работа на месте"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: refusal
@@ -2342,6 +2435,7 @@ fronts:
       helps: "подпорки и ограждение, разбор опасного, запрет ходить без нужды"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -2362,6 +2456,7 @@ fronts:
       helps: "обряд поминовения, ночной дозор с жрецом, поиск простой причины"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: safe
       engine: ideology
@@ -2382,6 +2477,7 @@ fronts:
       helps: "общая работа и общий стол, уговор, скреплённый при свидетелях"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2402,6 +2498,7 @@ fronts:
       helps: "новый чертёж места, запрет строить наспех, помощь прежним хозяевам"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2422,6 +2519,7 @@ fronts:
       helps: "осторожно разобрать, позвать знающих, поставить сторожа"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -2442,6 +2540,7 @@ fronts:
       helps: "семена и руки, знающие земледельцы, охрана всходов"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2462,6 +2561,7 @@ fronts:
       helps: "выждать пролёт, отвадить дымом и звуком, позвать тех, кто знает их повадки"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2482,6 +2582,7 @@ fronts:
       helps: "дать хранителям срок, обойти находку, вписать её в работу"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: discovery
@@ -2502,6 +2603,7 @@ fronts:
       helps: "понять, что оно делает, найти, как его остановить или обойти"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: hard
       engine: discovery
@@ -2522,6 +2624,7 @@ fronts:
       helps: "дозорный за осколком, навесы и щиты, работа в часы, когда его относит ветром"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2542,6 +2645,7 @@ fronts:
       helps: "изучить упавшее, слово жрецов, решить, чьё оно"
       needsNew: true
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -2562,6 +2666,7 @@ fronts:
       helps: "найти правило опытами, подобрать приёмы под него, позвать знающих"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: discovery
@@ -2582,6 +2687,7 @@ fronts:
       helps: "выполоть и выжечь, найти, чего поросль боится, беречь припасы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2602,6 +2708,7 @@ fronts:
       helps: "дым и сети, переждать, отвести рой приманкой"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2622,6 +2729,7 @@ fronts:
       helps: "наблюдение и записи хранителей, толкование жрецов, обряд на месте работ"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: ideology
@@ -2642,6 +2750,7 @@ fronts:
       helps: "понять, что ей нужно, отвести её в другое место, оградить работу"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: dilemma
@@ -2662,6 +2771,7 @@ fronts:
       helps: "найти в хрониках, что здесь было, поминальный обряд, знак памяти на месте"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: ideology
@@ -2682,6 +2792,7 @@ fronts:
       helps: "сменить час и способ работ, сети и сторожа, отвлекающая приманка"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: crisis
@@ -2702,6 +2813,7 @@ fronts:
       helps: "найти связь опытами, дать земле отдых, сменить место или способ"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -2722,6 +2834,7 @@ fronts:
       helps: "опись и охрана, знатоки старого письма, осторожные пробы"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -2742,6 +2855,7 @@ fronts:
       helps: "мостки и канаты, отряд сборщиков, дозорный за осколком"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2762,6 +2876,7 @@ fronts:
       helps: "понять, чем оно кормится, приставить к нему человека, беречь от обиды"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2782,6 +2897,7 @@ fronts:
       helps: "записать наблюдения, опробовать, научить артель"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: discovery
@@ -2802,6 +2918,7 @@ fronts:
       helps: "сборщики и травники, сушка и хранение, семена на племя"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2822,6 +2939,7 @@ fronts:
       helps: "изучить, что проснулось, найти в хрониках, что здесь было, обуздать или обойти"
       needsNew: true
       newHidden: true
+      mystery: false
       requires: null
       minStep: normal
       engine: discovery
@@ -2842,6 +2960,7 @@ fronts:
       helps: "понять, что их манит, прикрыть или приглушить, найти им место в стороне"
       needsNew: true
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -2862,6 +2981,7 @@ fronts:
       helps: "наблюдать и записывать, найти правило, приспособить к нему порядок"
       needsNew: false
       newHidden: false
+      mystery: true
       requires: null
       minStep: normal
       engine: discovery
@@ -2882,6 +3002,7 @@ fronts:
       helps: "наблюдение травников, охрана самого ценного из прежнего, польза от пришедшего"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: discovery
@@ -2902,6 +3023,7 @@ fronts:
       helps: "чтение хроник при народе, толкование хранителей, обряд примирения нового со старым"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: normal
       engine: ideology
@@ -2922,6 +3044,7 @@ fronts:
       helps: "тишина и подкормка, запрет на охоту, смотрители"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -2942,6 +3065,7 @@ fronts:
       helps: "разведать ходы, поставить стражу и решётки, узнать у хранителей, что там было"
       needsNew: true
       newHidden: false
+      mystery: true
       requires: null
       minStep: safe
       engine: discovery
@@ -2962,6 +3086,7 @@ fronts:
       helps: "убрать то, что их манит, дым и шум, стрелки"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: crisis
@@ -2982,6 +3107,7 @@ fronts:
       helps: "травники и сборщики, охрана места, семена на племя"
       needsNew: true
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: opportunity
@@ -3002,6 +3128,7 @@ fronts:
       helps: "обряд под знамением, общее дело, слово жреца"
       needsNew: false
       newHidden: false
+      mystery: false
       requires: null
       minStep: safe
       engine: ideology

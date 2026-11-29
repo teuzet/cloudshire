@@ -15,8 +15,8 @@ import { monthsToDays, pressureTarget } from './numbers.js';
 
 const LOG_MAX = 60;
 
-export function dynamicTags(d: Pick<Dynamic, 'engine' | 'source' | 'sphere' | 'newHidden' | 'needsNew'>): StoryTags {
-  return { engine: d.engine, source: d.source, sphere: d.sphere, mystery: d.needsNew && d.newHidden };
+export function dynamicTags(d: Pick<Dynamic, 'engine' | 'source' | 'sphere' | 'newHidden' | 'needsNew' | 'mystery'>): StoryTags {
+  return { engine: d.engine, source: d.source, sphere: d.sphere, mystery: (d.needsNew && d.newHidden) || d.mystery };
 }
 
 /** Записать рождённое в журнал режиссёра. */

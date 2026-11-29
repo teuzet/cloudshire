@@ -39,6 +39,8 @@ export interface CostumeInput {
   needsNew: boolean;
   /** Последние записи истории, из которой событие родилось: что уже случилось и где что теперь. */
   recent?: readonly string[];
+  /** В наброске есть непонятное: у события может быть тайна. */
+  mystery?: boolean;
 }
 
 export interface Costume {
@@ -52,9 +54,9 @@ export interface Costume {
   secret: { type: ObjectType; name: string; description: string } | null;
 }
 
-/** Род события, у которого может быть тайна: то, что тянется и что можно расследовать. */
-export function mayHideSecret(shape: Shape): boolean {
-  return shape === 'tension' || shape === 'threat' || shape === 'clock';
+/** Тайна бывает у тянущегося события, в наброске которого есть непонятное. */
+export function mayHideSecret(input: Pick<CostumeInput, 'shape' | 'mystery'>): boolean {
+  return Boolean(input.mystery) && (input.shape === 'tension' || input.shape === 'threat' || input.shape === 'clock');
 }
 
 /** Род события, после которого на работе остаётся помеха. */
@@ -68,7 +70,7 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
   description: 'Конкретное событие города по общему наброску.',
   schema: costumeSchema,
   system: () => composeSystem([], prompt, canon('setting'), block('Виды частей города (type)', typesBlock())),
-  user: ({ skeleton, shape, cause, actor, themes, names, needsNew, recent }) =>
+  user: ({ skeleton, shape, cause, actor, themes, names, needsNew, recent, mystery }) =>
     join(
       `Набросок: ${skeleton}`,
       recent?.length ? `Что уже случилось, по порядку:\n${recent.map((r) => `- ${r}`).join('\n')}` : null,
@@ -79,7 +81,7 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
       `Имена для новых людей: ${names.length ? names.join(', ') : 'личных имён не давай, называй людей по ремеслу'}`,
       needsNew ? `Нужен новый участник: да. Его роль в событии: ${NEW_ROLE[shape]}` : 'Нужен новый участник: нет',
       `Помеха после события: ${leavesHindrance(shape) ? 'да' : 'нет'}`,
-      `Тайна у события: ${mayHideSecret(shape) ? 'может быть' : 'нет'}`,
+      `Тайна у события: ${mayHideSecret({ shape, mystery }) ? 'может быть' : 'нет'}`,
     ),
   check: (raw, input) => {
     if (input.needsNew && !raw.new_object) return 'нужен новый участник в поле new_object';
@@ -93,7 +95,7 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
     outburst: raw.outburst,
     newObject: input.needsNew ? raw.new_object : null,
     hindrance: leavesHindrance(input.shape) ? raw.hindrance : null,
-    secret: mayHideSecret(input.shape) ? raw.secret : null,
+    secret: mayHideSecret(input) ? raw.secret : null,
   }),
 };
 

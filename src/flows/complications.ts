@@ -53,6 +53,8 @@ interface Plan {
   helps: string;
   needsNew: boolean;
   newHidden: boolean;
+  /** У события может быть тайна. */
+  mystery: boolean;
   /** Откуда объект в роли: запись словаря знает, свободная динамика — нет. */
   from?: Dynamic['from'];
   /** Оси для журнала режиссёра. */
@@ -129,6 +131,7 @@ async function freePlan(deps: FlowDeps, city: City, parent: Front, q: { moment: 
     helps: free.helps,
     needsNew: free.shape === 'hindrance',
     newHidden: false,
+    mystery: false,
     tags: { engine: lean.engine, source: lean.source, sphere: null, mystery: false },
   };
 }
@@ -164,6 +167,7 @@ export async function complicate(
         helps: chosen.dynamic.helps,
         needsNew: chosen.dynamic.needsNew,
         newHidden: chosen.dynamic.newHidden,
+        mystery: chosen.dynamic.mystery,
         from: chosen.dynamic.from,
         tags: dynamicTags(chosen.dynamic),
       }
@@ -192,6 +196,7 @@ export async function complicate(
         themes: themeNames(city),
         names: names.map((n) => `${n.name} (${n.gender === 'female' ? 'ж' : 'м'})`),
         needsNew: plan.needsNew,
+        mystery: plan.mystery,
       }),
     null,
   );

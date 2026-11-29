@@ -205,7 +205,10 @@ describe('баллиста: от приказа до результата', () =
 
 describe('тайна осложнения', () => {
   test('у непонятного в событии есть настоящая причина: она скрыта, замешана в беде и находится поиском', async () => {
-    const s = await town(['touched-resist'], fireAlways('risky'));
+    const s = await town(['touched-resist'], (r) => {
+      fireAlways('risky')(r);
+      r.fronts.dynamics.find((d) => d.id === 'touched-resist')!.mystery = true;
+    });
     const { city } = s;
     const front = await start(s, 'risky');
     s.llm.script('costumer', costume('Квартал перекрыл подвоз', { secret: { type: 'person', name: 'Подкупленный старшина', description: 'Старшина квартала взял деньги у соперников стройки и подбивает людей.' } }));
@@ -216,6 +219,16 @@ describe('тайна осложнения', () => {
     expect(threat.refs).toContain(secret.id);
     expect(hiddenAbout(city, { frontId: threat.id, objectId: null })).toContainEqual({ kind: 'object', objectId: secret.id });
     expect(city.chronicle.map((e) => e.text).join(' ').toLowerCase()).not.toContain('подкупленный');
+    expect(lastUser(s.llm.callsTo('costumer').at(-1)!)).toContain('Тайна у события: может быть');
+  });
+
+  test('у понятного события тайны нет, даже если рассказчик её придумал', async () => {
+    const s = await town(['touched-resist'], fireAlways('risky'));
+    const front = await start(s, 'risky');
+    s.llm.script('costumer', costume('Квартал перекрыл подвоз', { secret: { type: 'person', name: 'Подкупленный старшина', description: 'Взял деньги.' } }));
+    await next(s, front);
+    expect(s.city.objects.some((o) => o.name.toLowerCase().includes('подкупленный'))).toBe(false);
+    expect(lastUser(s.llm.callsTo('costumer').at(-1)!)).toContain('Тайна у события: нет');
   });
 });
 

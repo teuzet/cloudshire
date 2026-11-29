@@ -161,6 +161,8 @@ const dynamicDef = z.object({
   helps: z.string(),
   needsNew: z.boolean(),
   newHidden: z.boolean(),
+  /** В наброске есть непонятное: у события может быть тайна, которую найдёт поиск. */
+  mystery: z.boolean(),
   requires: z.enum(['noLead']).nullable(),
   minStep: z.enum(RISK_STEPS),
   /** Оси режиссёра: двигатель, источник причины, сфера города (её сановник). */
