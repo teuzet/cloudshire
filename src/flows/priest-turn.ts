@@ -164,9 +164,11 @@ export async function patronMessage(
     const day = today(deps, world);
 
     // Ночные вести копились до утра; покровитель уже здесь — он узнаёт их сейчас.
+    let morningTold = false;
     if (city.nightNews?.length) {
       const morning = await morningNews(deps, city, day);
       if (morning) news.push(morning);
+      morningTold = Boolean(morning);
     }
 
     let reply: PatronReply;
@@ -184,7 +186,13 @@ export async function patronMessage(
       try {
         const turn = await runPriestTurn(
           deps.agents,
-          { rules: deps.rules, city, day, message: inside ? `${args.text}\n\n(Свой час покровитель назвал, ответ о нём уже дан; об этом часе не говори.)` : args.text, quote: args.quote ?? null, dialogDepth: deps.rules.priest.dialogDepth },
+          { rules: deps.rules, city, day, message: [
+            args.text,
+            inside ? '(Свой час покровитель назвал, ответ о нём уже дан; об этом часе не говори.)' : null,
+            morningTold ? '(Утренняя весть о том, что было за ночь, только что ушла покровителю: она последняя твоя реплика выше. Ночные события — это она; повторять её незачем.)' : null,
+          ]
+            .filter(Boolean)
+            .join('\n\n'), quote: args.quote ?? null, dialogDepth: deps.rules.priest.dialogDepth },
           handlersFor(deps, city, day),
         );
         const cost = turnCost(deps.rules, { acted: turn.acted });
