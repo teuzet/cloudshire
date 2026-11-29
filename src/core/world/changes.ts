@@ -70,10 +70,10 @@ function strength(abs: number): string {
 
 /** Где сдвиг стата виден в жизни города. Названия показателей в тексты не идут; что именно задето, видно из события. */
 const LIFE_WORDS: Record<(typeof STAT_IDS)[number], string> = {
-  prosperity: 'хлеб, ремесло, торговля или запасы',
-  security: 'стража, стены или порядок на улицах',
-  knowledge: 'учёность, лечение, дозор или разведка',
-  influence: 'люди, дома, слухи или умение договориться',
+  prosperity: 'хлеб, ремесло, торговля, запасы',
+  security: 'стража, стены, порядок на улицах',
+  knowledge: 'учёность, лечение, дозор, разведка',
+  influence: 'люди, дома, слухи, умение договориться',
 };
 
 /** Сдвиг статов словами о жизни: агенты и игрок не видят ни чисел, ни названий показателей. */
@@ -82,7 +82,7 @@ export function statShiftWords(_rules: Pick<Rules, 'stats'>, delta: Partial<Stat
   for (const id of STAT_IDS) {
     const v = Number(delta[id]) || 0;
     if (Math.abs(v) < 0.5) continue;
-    parts.push(`${strength(Math.abs(v))} ${v > 0 ? 'лучше' : 'хуже'}: ${LIFE_WORDS[id]}`);
+    parts.push(`${strength(Math.abs(v))} ${v > 0 ? 'лучше' : 'хуже'} то одно, чего коснулось событие, среди: ${LIFE_WORDS[id]}`);
   }
   return parts.join('; ');
 }
