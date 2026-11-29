@@ -139,19 +139,19 @@ export const HELD_WORDS: Record<'clock' | 'work', HeldWords> = {
 
 /** Якорь пал, словами мира. */
 function freedWords(c: Extract<Change, { kind: 'front_freed' }>): string {
-  if (c.effect === 'stop') return c.motion === 'clock' ? `Опоры больше нет: ${c.name}. Снова надвигается: «${c.title}»` : `Опоры больше нет: ${c.name}. Работа над «${c.title}» пошла снова`;
+  if (c.effect === 'stop') return c.motion === 'clock' ? `Опоры больше нет: ${c.name}. Снова надвигается: «${c.title}»` : `Опоры больше нет: ${c.name}. Снова идёт: «${c.title}»`;
   return `Опоры больше нет: ${c.name}. Идёт как прежде: «${c.title}»`;
 }
 
 const MOVED_WORDS: Record<Extract<Change, { kind: 'front_moved' }>['how'], (t: string) => string> = {
-  rollback: (t) => `Работу над «${t}» отбросило назад`,
-  pushed: (t) => `Работа над «${t}» сильно продвинулась`,
+  rollback: (t) => `Отброшено назад: «${t}»`,
+  pushed: (t) => `Сильно продвинулось: «${t}»`,
   eased: (t) => `«${t}» ещё не позади`,
-  frozen: (t) => `Работа над «${t}» встала, пока опасность рядом`,
-  slowed: (t) => `Работа над «${t}» идёт медленнее из-за помехи`,
-  helped: (t) => `У работы над «${t}» появились помощники`,
-  cleared: (t) => `Помеху убрали, работа над «${t}» идёт дальше`,
-  setback: (t) => `Часть сделанного для «${t}» потеряна`,
+  frozen: (t) => `Встало, пока опасность рядом: «${t}»`,
+  slowed: (t) => `Медленнее идёт из-за помехи: «${t}»`,
+  helped: (t) => `Быстрее пошло: «${t}»`,
+  cleared: (t) => `Помеху убрали, дальше идёт: «${t}»`,
+  setback: (t) => `Часть сделанного потеряна: «${t}»`,
   burst: (t) => `«${t}» дошло до прямой угрозы городу`,
 };
 
