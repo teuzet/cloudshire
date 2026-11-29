@@ -19,6 +19,7 @@ import { dueEvent, findFront, frontGist, frontObjectIds, neighbors, closeFront, 
 import { attachedTo, findObject, deleteWithChildren, scalePull } from '../core/world/objects.js';
 import { fillOffices } from './succession.js';
 import { closeAssignment, leadOf } from '../core/world/assignments.js';
+import { prizeOf } from '../core/world/hidden.js';
 import { biting, effectOf, hindrancesOf } from '../core/world/hindrance.js';
 import { applyStake } from '../core/world/stake.js';
 import { rememberSides } from '../core/world/seamless.js';
@@ -63,6 +64,13 @@ function participants(city: City, front: Front): ObjectBrief[] {
 
 /** Что получится в конце, словами: чтобы вехи вели к результату. */
 function resultWords(city: City, front: Front): string | null {
+  // Способ, который даёт только знание или только вид снаружи, ведёт к своему итогу, а не к призу.
+  const reach = leadOf(city, front.id)?.reach ?? null;
+  if (reach?.mode === 'edge' && prizeOf(city, front).length) return `работа дойдёт до того, что видно снаружи: ${reach.how}`;
+  if (reach?.mode === 'know') {
+    const prize = prizeOf(city, front);
+    if (prize.length) return `узнают, что есть: ${prize.map((o) => `${o.name}. ${o.description}`).join(' ')} Узнают так: ${reach.how} Само оно останется ${reach.barrier ?? 'вне досягаемости'}, туда никто не входит`;
+  }
   for (const op of front.stake) {
     if (op.op === 'create') return `${op.object.name}. ${op.object.description}`;
     if (op.op === 'fact') return op.text;
@@ -415,7 +423,10 @@ async function complete(deps: FlowDeps, city: City, front: Front, day: number, o
   const expected = resultWords(city, front);
   const rolled = front.origin === 'player' ? rollFor(deps, city, front) : null;
   const twist = front.key?.twist ?? null;
+  const reach = leadOf(city, front.id)?.reach ?? null;
   let ops = await resolveModify(deps, city, front.stake, (front.description || frontGist(front)));
+  // Способ дал знание без доступа: найденное открывается, но город до него ещё не добрался.
+  if (reach?.mode === 'know') ops = ops.map((op) => (op.op === 'reveal' ? { ...op, unreached: reach.barrier ?? 'вне досягаемости' } : op));
   if (twist) ops = await applyTwist(deps, city, ops, twist);
   // Помеха, которую так и не обошли и которая бьёт по итогу, оставляет в готовом свой след.
   for (const flaw of hindrancesOf(city, front.id).filter((o) => biting(o) && effectOf(o) === 'outcome')) {
@@ -503,9 +514,45 @@ async function onCompletion(deps: FlowDeps, city: City, front: Front, day: numbe
   for (const c of left) c.revealed = true;
   if (left.length) applyStake(deps.rules, city, left.map((c) => ({ op: 'fact' as const, text: c.fact })), stakeCtx(deps, front, day));
   if (front.form === 'threat' || front.form === 'tension') return avert(deps, city, front, day, out);
+  const reach = leadOf(city, front.id)?.reach ?? null;
+  if (reach?.mode === 'edge' && prizeOf(city, front).length) return stopAtEdge(deps, city, front, reach.how, day, out);
   if (front.origin === 'deed') return completeDeed(deps, city, front, day, out);
   if (front.unattainable) return collapse(deps, city, front, day, out);
   return complete(deps, city, front, day, out);
+}
+
+/**
+ * Способ не ведёт к призу: работа дошла до края дозволенного. Сановник возвращается с тем, что видно
+ * снаружи, приз остаётся скрытым, дело ждёт слова покровителя: чтобы узнать больше, нужен иной способ.
+ */
+async function stopAtEdge(deps: FlowDeps, city: City, front: Front, how: string, day: number, out: OutboundMessage[]): Promise<void> {
+  const lead = leadLabel(city, front, true);
+  const act = leadOf(city, front.id);
+  front.progress = front.capacity * deps.rules.fronts.reachEdgeShare;
+  front.progressDay = day;
+  // Развязка ещё впереди: её принесёт иной способ.
+  front.milestonesFired = Math.max(0, front.milestones - 1);
+  if (act) closeAssignment(city, act, day);
+  front.waitingSince = day;
+  const beat = await tryAgent<Beat>(
+    deps,
+    'beat-writer',
+    () =>
+      writeBeat(deps.agents, {
+        title: frontGist(front),
+        description: workWords(front),
+        share: deps.rules.fronts.reachEdgeShare,
+        lead: lead.label,
+        manner: lead.manner,
+        result: `работа дошла до того, что видно снаружи: ${how}`,
+        reveal: null,
+        allowed: ['none'],
+        before: earlierBeats(city, front),
+      }),
+    { text: how, effect: 'none' },
+  );
+  const msg = await record(deps, city, { gist: beat.text, changes: [], source: 'milestone', frontId: front.id, day, kind: 'act', officer: lead.officer, announce: true });
+  if (msg) out.push(msg);
 }
 
 // ───────────────────────────── срок ─────────────────────────────

@@ -122,8 +122,12 @@ export function priestTurnBlock(rules: Rules, city: City, day: number): string {
   const facts = activeFacts(city).slice(-30).map((f) => f.text);
   // Память о частях города: что выбыло и что с чем случалось. Хроника про события, это про вещи.
   const seen = city.objects.filter((o) => !o.hidden && !o.temporary);
+  const unreached = seen
+    .filter((o) => o.status === 'active' && o.out?.unreached)
+    .slice(-12)
+    .map((o) => `${o.name}: ${o.description} Город знает о нём, но ещё не добрался: оно ${o.out?.cause}. Добраться — отдельное дело.`);
   const lost = seen
-    .filter((o) => o.out && (o.status === 'active' || o.out.forever))
+    .filter((o) => o.out && !o.out.unreached && (o.status === 'active' || o.out.forever))
     .sort((a, b) => (b.out?.day ?? 0) - (a.out?.day ?? 0))
     .slice(0, 12)
     // Стороны не пропадают, а уходят: разбитые и изгнанные помнят, что с ними было, и могут вернуться.
@@ -151,6 +155,7 @@ export function priestTurnBlock(rules: Rules, city: City, day: number): string {
     section('Память', bullets(city.notes.map((n) => n.text))),
     section('Известные факты', bullets(facts)),
     section('Что в городе выбыло из строя', bullets(lost)),
+    section('Что известно, но ещё не досталось городу', bullets(unreached)),
     section('Что случалось с частями города', bullets(memory)),
     section('Замыслы, которые ждут слова покровителя (id: что дальше)', bullets(waiting)),
     section('Поручения на потом, по очереди', bullets(queueLines(city))),

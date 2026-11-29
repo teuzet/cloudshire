@@ -169,10 +169,11 @@ export function applyStake(
         const description = op.description?.trim() || obj.description;
         const rewritten = description !== obj.description;
         const points = obj.out.was;
+        const reached = Boolean(obj.out.unreached);
         obj.out = null;
         tug(obj, ctx.pull);
         addObjectVersion(rules, obj, { description, statEffect: pointsToRaw(city, points), day });
-        changes.push({ kind: 'object_back', objectId: obj.id, name: obj.name, delta: diffPoints(points, before), description: rewritten ? obj.description : null });
+        changes.push({ kind: 'object_back', objectId: obj.id, name: obj.name, delta: diffPoints(points, before), description: rewritten ? obj.description : null, ...(reached ? { reached } : {}) });
         break;
       }
       case 'move': {
@@ -194,7 +195,10 @@ export function applyStake(
         obj.hidden = false;
         obj.freshDay = day;
         tug(obj, ctx.pull);
-        changes.push({ kind: 'object_revealed', objectId: obj.id, name: obj.name, description: obj.description });
+        // О нём узнали, но в руки город его не получил. Что скрытое делало, оно делает и дальше:
+        // знание само ничего не меняет, а добраться до него — отдельное дело.
+        if (op.unreached) obj.out = { day, cause: op.unreached, was: { ...rawToPoints(city, obj.statEffect) }, unreached: true };
+        changes.push({ kind: 'object_revealed', objectId: obj.id, name: obj.name, description: obj.description, ...(op.unreached ? { unreached: op.unreached } : {}) });
         break;
       }
       case 'uncover': {

@@ -326,6 +326,8 @@ export const rulesSchema = z.object({
     grace: z.object({ share: z.number().min(0).max(1), maxDays: z.number().int().nonnegative() }),
     /** Шаг истории не идёт отдельной вестью, если о той же истории уже сказали за последние столько дней. */
     storyNewsGapDays: z.number().int().nonnegative(),
+    /** Способ не ведёт к призу поиска: на какой доле работа останавливается и ждёт слова. */
+    reachEdgeShare: z.number().gt(0).lt(1),
     unattainableWarnDays: z.number().int().positive(),
     objects: z.object({
       nameMax: z.number().int().positive(),

@@ -8,7 +8,7 @@
 
 import { FORM_WORDS } from '../core/world/changes.js';
 import { clipWords } from '../core/text.js';
-import type { City, Front, Officer, Project, ProjectStage, StakeOp, WorldObject } from '../core/city.js';
+import type { Assignment, City, Front, Officer, Project, ProjectStage, StakeOp, WorldObject } from '../core/city.js';
 import { activeFacts } from '../core/lore.js';
 import { findOfficer, officeDef } from '../core/officers.js';
 import type { Office, RiskStep, StatMap, Tempo, Verdict } from '../core/rules.js';
@@ -18,7 +18,7 @@ import { assignmentOf, canDetour, closeAssignment, createAssignment, detour, lea
 import type { Change } from '../core/world/changes.js';
 import { activeFronts, childFronts, closeFront, createFront, daysLeft, deadlineOf, findFront, frontGist, occupyFootprint, withOuter } from '../core/world/fronts.js';
 import { moveSaving, withNested } from '../core/world/patch.js';
-import { hiddenAbout, prizeFronts, type HiddenAbout } from '../core/world/hidden.js';
+import { hiddenAbout, prizeFronts, prizeOf, type HiddenAbout } from '../core/world/hidden.js';
 import { carriedWork, frontsOn, linkLines, resultName } from '../core/world/links.js';
 import { setResistance } from '../core/world/resist.js';
 import { applyHold, holdersOf, ownMotion } from '../core/world/hold.js';
@@ -40,6 +40,7 @@ import { recomputeStats } from '../core/world/stats.js';
 import { TYPE_WORDS } from '../agents/_shared/blocks.js';
 import { judgeAlignment } from '../agents/alignment-judge/run.js';
 import { judgeCanon } from '../agents/canon-warden/run.js';
+import { judgeReach } from '../agents/reach-judge/run.js';
 import { mapFootprint } from '../agents/footprint-mapper/run.js';
 import { appraiseRisk } from '../agents/risk-appraiser/run.js';
 import { fitRole } from '../agents/role-fitter/run.js';
@@ -707,12 +708,16 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
       { verdict: 'fits' as const, matchedMove: null },
     )
   ).verdict;
+  const reach = await reachFor(deps, city, front, manner);
   if (lead) {
     lead.text = manner.slice(0, 600);
     lead.verdict = verdict;
     if (will.workTempo != null) lead.tempo = will.workTempo;
+    if (reach) lead.reach = reach;
+    else delete lead.reach;
   } else {
-    createAssignment(city, { id: newId(deps, 'asg'), front, officer, text: manner, verdict, tempo: will.workTempo ?? 0, day });
+    const made = createAssignment(city, { id: newId(deps, 'asg'), front, officer, text: manner, verdict, tempo: will.workTempo ?? 0, day });
+    if (reach) made.reach = reach;
   }
   if (will.projectTempo != null) front.tempo = will.projectTempo;
   const answer = await answerHindrances(deps, city, front, manner, day);
@@ -727,6 +732,7 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
     say: [
       `${title(deps, officer)} ведёт «${front.title || frontGist(front)}» так, как велено.`,
       answerWords(answer),
+      reachWords(reach),
       front.resist?.length ? `${resistWords(city, front.resist)} ${RISK_WORDS[front.risk]}` : '',
       waitWords(deps, city, front, day),
       leftBehind(city, officer, front, day),
@@ -734,6 +740,28 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
       .filter(Boolean)
       .join(' '),
   };
+}
+
+/**
+ * Поиск с призом: что даст этот способ. Знание без доступа или только вид снаружи жрец называет сразу,
+ * чтобы покровитель мог сменить способ. Без приза или при поломке судьи — обычный путь.
+ */
+async function reachFor(deps: FlowDeps, city: City, front: Front, manner: string): Promise<Assignment['reach'] | null> {
+  const prize = prizeOf(city, front);
+  if (!prize.length || !manner.trim()) return null;
+  const reach = await tryAgent(
+    deps,
+    'reach-judge',
+    () => judgeReach(deps.agents, { work: front.description || frontGist(front), prize: prize.map((o) => `${o.name} — ${o.description}`).join('; '), manner }),
+    { mode: 'take' as const, how: '', barrier: null },
+  );
+  return reach.mode === 'take' ? null : reach;
+}
+
+function reachWords(reach: Assignment['reach'] | null): string {
+  if (!reach) return '';
+  if (reach.mode === 'know') return `Так узнают, что там: ${reach.how.replace(/[.!]+$/, '')}. Но в руки городу найденное этим способом не дастся: оно останется ${reach.barrier ?? 'недоступным'}.`;
+  return `Этим способом работа дойдёт только до того, что видно снаружи: ${reach.how.replace(/[.!]+$/, '')}. Чтобы узнать больше, понадобится иной способ.`;
 }
 
 /** Дело, с которого сановника сняли сегодня, если оно другое и стоит без ведущего: жрец должен сказать об этом честно. */

@@ -23,8 +23,8 @@ export type Change =
   /** Объект выбыл: остался в городе, но ничего не даёт. */
   | { kind: 'object_out'; objectId: string; name: string; delta: StatMap }
   /** Выбывший объект вернулся к жизни. */
-  | { kind: 'object_back'; objectId: string; name: string; delta: StatMap; description: string | null; /** Ушедшая сторона пришла назад, а не починена. */ returned?: boolean }
-  | { kind: 'object_revealed'; objectId: string; name: string; description?: string }
+  | { kind: 'object_back'; objectId: string; name: string; delta: StatMap; description: string | null; /** Ушедшая сторона пришла назад, а не починена. */ returned?: boolean; /** До известного, но недоступного добрались впервые. */ reached?: boolean }
+  | { kind: 'object_revealed'; objectId: string; name: string; description?: string; /** Узнали, но город до него не добрался: что не пускает. */ unreached?: string }
   /** Объект перенесли: теперь он находится в другом месте и уходит только вместе с ним. */
   | { kind: 'object_moved'; objectId: string; name: string; from: string | null; to: string | null }
   | { kind: 'fact'; text: string }
@@ -183,7 +183,7 @@ export function describeChanges(rules: Pick<Rules, 'stats'>, changes: readonly C
       }
       case 'object_back': {
         const shift = statShiftWords(rules, c.delta);
-        out.push(`${c.returned ? 'Снова в городе, после того как ушло' : 'Снова служит городу'}: ${c.name}${c.description ? `. Теперь: ${c.description}` : ''}${shift ? `. В жизни города: ${shift}` : ''}`);
+        out.push(`${c.reached ? 'Город добрался до того, о чём знал, и теперь оно служит ему' : c.returned ? 'Снова в городе, после того как ушло' : 'Снова служит городу'}: ${c.name}${c.description ? `. Теперь: ${c.description}` : ''}${shift ? `. В жизни города: ${shift}` : ''}`);
         break;
       }
       case 'object_removed': {
@@ -193,7 +193,11 @@ export function describeChanges(rules: Pick<Rules, 'stats'>, changes: readonly C
         break;
       }
       case 'object_revealed':
-        out.push(`Открылось: ${c.name}${c.description ? ` — ${c.description}` : ''}`);
+        out.push(
+          c.unreached
+            ? `Стало известно, что есть: ${c.name}${c.description ? ` — ${c.description}` : ''}. Город до него ещё не добрался: оно ${c.unreached}`
+            : `Открылось: ${c.name}${c.description ? ` — ${c.description}` : ''}`,
+        );
         break;
       case 'object_moved':
         out.push(`Перенесено: ${c.name}.${c.from ? ` Больше не находится здесь: ${c.from}.` : ''}${c.to ? ` Теперь находится здесь: ${c.to}.` : ''}`.replace(/\.$/, ''));

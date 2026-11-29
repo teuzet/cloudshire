@@ -24,7 +24,11 @@ const KEY_OBJECTS = 8;
  */
 export function briefOf(o: Pick<WorldObject, 'id' | 'type' | 'name' | 'description' | 'out' | 'parentId' | 'holds'>, city?: Pick<City, 'fronts' | 'objects'>, events = true): ObjectBrief {
   // Выбывшее агенты видят как есть: оно в городе, но не служит, и его можно вернуть.
-  const state = o.out ? ` Сейчас не действует (после беды «${o.out.cause}») и ждёт восстановления.` : '';
+  const state = o.out?.unreached
+    ? ` Город знает о нём, но ещё не добрался: оно ${o.out.cause}.`
+    : o.out
+      ? ` Сейчас не действует (после беды «${o.out.cause}») и ждёт восстановления.`
+      : '';
   const near = city ? nearWords(city, o, false, events) : '';
   return { id: o.id, type: o.type, name: o.name, description: `${o.description}${state}${near ? ` ${near}` : ''}`.trim() };
 }

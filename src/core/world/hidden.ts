@@ -72,3 +72,12 @@ function scope(city: Pick<City, 'fronts' | 'objects'>, about: HiddenAbout): Hidd
     .map((o) => ({ kind: 'object' as const, objectId: o.id }));
   return [...clues, ...objects];
 }
+
+/** Приз этого дела: скрытое, которое откроет его успех. */
+export function prizeOf(city: Pick<City, 'objects'>, front: Pick<Front, 'stake'>): WorldObject[] {
+  return front.stake.flatMap((op) => {
+    if (op.op !== 'reveal') return [];
+    const obj = findObject(city, op.target);
+    return obj && obj.status === 'active' && obj.hidden ? [obj] : [];
+  });
+}
