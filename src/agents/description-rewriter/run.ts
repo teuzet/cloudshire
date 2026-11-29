@@ -10,6 +10,8 @@ export interface RewriteInput {
   description: string;
   /** Что изменилось: событие или намерение ставки. */
   change: string;
+  /** Что это такое (для идущего фронта: угроза, дело, поиск): описание остаётся этим. */
+  what?: string;
 }
 
 export const descriptionRewriter: StructuredAgent<RewriteInput, DescriptionRaw, string> = {
@@ -18,7 +20,8 @@ export const descriptionRewriter: StructuredAgent<RewriteInput, DescriptionRaw, 
   description: 'Обновлённое краткое описание.',
   schema: descriptionSchema,
   system: () => composeSystem([], prompt),
-  user: ({ name, description, change }) => join(`Название: «${name}»`, `Прежнее описание: ${description || 'описания не было'}`, `Что изменилось: ${change}`),
+  user: ({ name, description, change, what }) =>
+    join(`Название: «${name}»`, what ? `Что это: ${what}` : '', `Прежнее описание: ${description || 'описания не было'}`, `Что изменилось: ${change}`),
   finish: (raw) => raw.description,
 };
 

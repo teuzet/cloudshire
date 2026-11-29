@@ -436,6 +436,15 @@ export async function describeHits(deps: FlowDeps, city: City, ops: readonly Sta
  * которых касается перемена; Примерщик отвечает, существенна ли она; дальше те же узкие агенты
  * переписывают каждый своё. Обновление не порождает новых обновлений.
  */
+/** Что такое идущий фронт, словами горожанина: обновлённое описание остаётся этим. */
+const STILL_WORDS: Record<Front['form'], string> = {
+  deed: 'работа, она ещё идёт',
+  tension: 'напряжение в городе, оно ещё растёт',
+  threat: 'беда, она ещё грозит городу',
+  clock: 'перемена, она ещё впереди',
+  find: 'поиски, они ещё идут',
+};
+
 export async function refreshAfterChange(
   deps: FlowDeps,
   city: City,
@@ -471,7 +480,7 @@ export async function refreshAfterChange(
     front.description = await tryAgent(
       deps,
       'description-rewriter',
-      () => rewriteDescription(deps.agents, { name: front.title, description: front.description, change: event }),
+      () => rewriteDescription(deps.agents, { name: front.title, description: front.description, change: event, what: STILL_WORDS[front.form] }),
       front.description,
     );
     const key = await seal(deps, city, front);
