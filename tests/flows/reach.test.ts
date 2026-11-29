@@ -61,8 +61,10 @@ describe('что даст способ на поиске с призом', () =>
     const { city, door } = s;
     const out = await order(s, 'дверь не открывать, разобраться по архивам', 'know', 'В архивах находят запись первых жрецов о том, что они укрыли за дверью.', 'за запертой бронзовой дверью');
     expect(out.ok).toBe(true);
-    expect(out.say).toContain('Так узнают, что там: В архивах находят запись первых жрецов');
-    expect(out.say).toContain('оно останется за запертой бронзовой дверью');
+    expect(out.say).toContain('Так город узнает, что там, но в руки найденное этим способом не дастся');
+    // Что найдут и где, жрец до конца работы не знает.
+    expect(out.say).not.toContain('архивах');
+    expect(out.say).not.toContain('за запертой бронзовой дверью');
     expect(leadOf(city, 'door')?.reach).toMatchObject({ mode: 'know' });
 
     const knowledge = city.stats.knowledge;
