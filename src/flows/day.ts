@@ -31,7 +31,7 @@ import { rewriteDescription } from '../agents/description-rewriter/run.js';
 import { resolveEvent, type Resolution } from '../agents/resolver/run.js';
 import { tagThemes } from '../agents/theme-tagger/run.js';
 import { appraise, briefOf, leadLabel, situationOf, workWords } from './briefs.js';
-import { morningNews, record, type Happening } from './chronicle.js';
+import { morningNews, record, storyFrontIds, type Happening } from './chronicle.js';
 import { runSteward } from './steward.js';
 import { complicateRolled, describeHits, refreshAfterChange, resolveModify, rollFor, rollForFailure } from './complications.js';
 import { newId, requireWorld, sendAll, today, tryAgent, withNamer, type FlowDeps } from './context.js';
@@ -173,9 +173,11 @@ async function finish(deps: FlowDeps, city: City, h: Happening, source: readonly
 /** Последние записи хроники об этом деле: новая веха продолжает их, а не пересказывает. */
 function earlierBeats(city: City, front: Front): string[] {
   // Осложнение родилось из родителя: его прошлое — и последние записи родителя.
-  const ids = new Set([front.id, ...(front.parentId ? [front.parentId] : [])]);
+  const ids = new Set([...storyFrontIds(city, front.id), ...(front.parentId ? [front.parentId] : [])]);
   // Побочная беда без родителя: её рождение записано днём появления.
   return city.chronicle
+    // Строка наказа — для покровителя, а не событие истории: рассказчики о ней узнают от ведущего.
+    .filter((e) => e.source !== 'steward')
     .filter((e) => (e.frontId != null && ids.has(e.frontId)) || (front.origin === 'complication' && e.day === front.createdDay))
     .slice(-3)
     .map((e) => e.text);

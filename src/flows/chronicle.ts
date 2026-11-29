@@ -31,7 +31,16 @@ export interface Happening {
 }
 
 function storyHistory(city: City, frontId: string | null): ChronicleEntry[] {
-  return frontId ? city.chronicle.filter((e) => e.frontId === frontId).slice(-5) : city.chronicle.slice(-3);
+  if (!frontId) return city.chronicle.slice(-3);
+  // Прошлое истории — записи всех её фронтов: раскрытое поиском знает и весть о беде той же истории.
+  const ids = storyFrontIds(city, frontId);
+  return city.chronicle.filter((e) => e.frontId != null && ids.has(e.frontId)).slice(-5);
+}
+
+/** Фронты той же посаженной истории, что и этот (или он один). */
+export function storyFrontIds(city: Pick<City, 'fronts'>, frontId: string): Set<string> {
+  const story = city.fronts.find((f) => f.id === frontId)?.storyId;
+  return new Set(story ? city.fronts.filter((f) => f.storyId === story).map((f) => f.id) : [frontId]);
 }
 
 /**
