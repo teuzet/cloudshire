@@ -324,6 +324,8 @@ export const rulesSchema = z.object({
     refresh: z.object({ maxFronts: z.number().int().nonnegative() }),
     /** Дело на волоске: срок, который кончил бы почти готовое дело, один раз ждёт его до maxDays. */
     grace: z.object({ share: z.number().min(0).max(1), maxDays: z.number().int().nonnegative() }),
+    /** Шаг истории не идёт отдельной вестью, если о той же истории уже сказали за последние столько дней. */
+    storyNewsGapDays: z.number().int().nonnegative(),
     unattainableWarnDays: z.number().int().positive(),
     objects: z.object({
       nameMax: z.number().int().positive(),

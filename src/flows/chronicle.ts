@@ -37,6 +37,14 @@ function storyHistory(city: City, frontId: string | null): ChronicleEntry[] {
   return city.chronicle.filter((e) => e.frontId != null && ids.has(e.frontId)).slice(-5);
 }
 
+/** О той же истории покровитель уже слышал вестью совсем недавно. */
+function toldRecently(deps: FlowDeps, city: City, frontId: string | null, day: number, except: string): boolean {
+  if (!frontId) return false;
+  const ids = storyFrontIds(city, frontId);
+  const gap = deps.rules.fronts.storyNewsGapDays;
+  return city.chronicle.some((e) => e.id !== except && e.told && e.frontId != null && ids.has(e.frontId) && day - e.day <= gap);
+}
+
 /** Фронты той же посаженной истории, что и этот (или он один). */
 export function storyFrontIds(city: Pick<City, 'fronts'>, frontId: string): Set<string> {
   const story = city.fronts.find((f) => f.id === frontId)?.storyId;
@@ -81,6 +89,8 @@ export async function record(deps: FlowDeps, city: City, h: Happening): Promise<
   // Поручения с условием слышат то, что случилось с отслеживаемым: сверит их ближайший проход жреца.
   hearEvent(city, entry, h.changes);
   if (!h.announce || quietFor(deps, city, h.frontId)) return null;
+  if (h.kind === 'beat' && toldRecently(deps, city, h.frontId, h.day, entry.id)) return null;
+  entry.told = true;
   // Ночью игрока вести копятся: утром о них будет одна весть.
   if (city.night) {
     city.nightNews = [...(city.nightNews ?? []), entry.id];

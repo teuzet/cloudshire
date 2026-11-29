@@ -14,6 +14,7 @@ import { applyStake } from '../../src/core/world/stake.js';
 import { newId, today } from '../../src/flows/context.js';
 import { processDue } from '../../src/flows/day.js';
 import { refreshAllFronts } from '../../src/flows/fronts.js';
+import { record } from '../../src/flows/chronicle.js';
 import { fadeDormant } from '../../src/flows/seeding.js';
 import { playerWill } from '../../src/flows/will.js';
 import { blankCity } from '../helpers/fixtures.js';
@@ -123,6 +124,18 @@ describe('срок истории — отдельные часы', () => {
     expect(out.ok).toBe(true);
     expect(leadOf(city, deed.id)?.text).toBe('Разобрать надписи на башне и переписать их');
     expect(city.projects).toHaveLength(0);
+  });
+
+  test('два шага одной истории подряд: о втором отдельной вести нет, этап и развязка идут всегда', async () => {
+    const s = await planted(lanternIsle());
+    const { city } = s;
+    const [a, b] = s.fronts;
+    const day = await now(s);
+    const base = { changes: [], day, officer: null, announce: true } as const;
+    expect(await record(s.deps, city, { ...base, gist: 'На башне зажглись фонари.', source: 'milestone', frontId: a!.id, kind: 'beat' })).not.toBeNull();
+    expect(await record(s.deps, city, { ...base, gist: 'Фонари горят и днём.', source: 'milestone', frontId: b!.id, kind: 'beat' })).toBeNull();
+    expect(await record(s.deps, city, { ...base, gist: 'Хранитель вернулся с башни.', source: 'milestone', frontId: b!.id, kind: 'act' })).not.toBeNull();
+    expect(city.chronicle.at(-2)!.text).toContain('Фонари горят и днём');
   });
 
   test('якорь держит срок: гонки больше нет; якорь сбили — срок идёт с того места, где встал', async () => {

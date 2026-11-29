@@ -468,6 +468,8 @@ export interface ChronicleEntry {
   /** Откуда запись: генезис, веха, завершение или срок фронта, осложнение, посадка истории, воля игрока. */
   source: 'genesis' | 'milestone' | 'completion' | 'deadline' | 'complication' | 'scenario' | 'will' | 'steward' | 'succession';
   frontId: string | null;
+  /** О записи покровителю сказано вестью (или она ждёт утренней сводки). */
+  told?: boolean;
 }
 
 export interface DialogEntry {

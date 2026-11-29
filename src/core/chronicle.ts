@@ -7,8 +7,9 @@ import type { ChronicleEntry, City, DialogEntry } from './city.js';
 export const DIALOG_KEEP = 200;
 
 export function appendChronicle(city: Pick<City, 'chronicle'>, entry: ChronicleEntry): ChronicleEntry {
-  city.chronicle.push({ ...entry, text: entry.text.trim().slice(0, 1500) });
-  return entry;
+  const stored = { ...entry, text: entry.text.trim().slice(0, 1500) };
+  city.chronicle.push(stored);
+  return stored;
 }
 
 export function recentChronicle(city: Pick<City, 'chronicle'>, count: number): ChronicleEntry[] {
