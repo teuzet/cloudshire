@@ -207,7 +207,10 @@ export function dueEvent(front: Front, day: number): FrontDue | null {
   if (front.status !== 'active') return null;
   if (front.capacity > 0 && front.milestonesFired < front.milestones) {
     const next = front.milestonesFired + 1;
-    if (progressAt(front, day) + EPS >= milestoneThreshold(front, next)) return next >= front.milestones ? 'completion' : 'milestone';
+    const at = progressAt(front, day);
+    // Дело перескочило к концу (его закрыла чужая удача): промежуточных вех уже не будет, только развязка.
+    if (at + EPS >= front.capacity) return 'completion';
+    if (at + EPS >= milestoneThreshold(front, next)) return next >= front.milestones ? 'completion' : 'milestone';
   }
   if (front.deadlineDay != null && front.deadlineDay <= day) return 'deadline';
   if (front.pulseDay != null && front.pulseDay <= day) return 'pulse';

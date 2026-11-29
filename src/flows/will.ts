@@ -623,10 +623,12 @@ async function startStage(deps: FlowDeps, city: City, project: Project, officer:
           )
         ).verdict
       : 'fits';
-  // Способ из приказа описывает замысел целиком. Пока идёт не последний этап, рассказчики его не видят:
-  // иначе этап «разработать методику» описывают как уже построенную обсерваторию.
+  // Способ из приказа описывает замысел целиком. У замысла из нескольких этапов рассказчики его не видят:
+  // иначе этап «разработать методику» описывают как уже построенную обсерваторию, а последний этап
+  // пересказывает все прежние. Этап говорит своей работой.
   const away = detourWords(deps, city, officer);
-  detour(city, { id: newId(deps, 'asg'), front, officer, text: lastStage ? (will.manner ?? '') : '', verdict, tempo: will.workTempo ?? 0, day });
+  const ownManner = project.stages.length === 1 ? (will.manner ?? '') : '';
+  detour(city, { id: newId(deps, 'asg'), front, officer, text: ownManner, verdict, tempo: will.workTempo ?? 0, day });
   project.frontId = front.id;
   project.status = 'running';
   refreshAllFronts(deps, city, day);

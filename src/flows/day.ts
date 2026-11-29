@@ -81,7 +81,8 @@ function resultWords(city: City, front: Front): string | null {
       const target = findObject(city, op.target);
       if (!target) continue;
       if (op.op === 'delete') return `${target.name} исчезнет`;
-      return `${target.name} изменится${op.op === 'modify' ? (op.intent ? `: ${op.intent}` : '') : op.description ? `: ${op.description}` : ''}`;
+      const how = op.op === 'modify' ? op.intent : op.description;
+      return how ? `${target.name}. ${how}` : `${target.name} станет иным`;
     }
   }
   return null;
@@ -160,7 +161,10 @@ async function finish(deps: FlowDeps, city: City, h: Happening, source: readonly
   syncProjects(city);
   const msg = await record(deps, city, h);
   if (msg) out.push(msg);
-  const lines = describeChanges(deps.rules, source);
+  // Делу рядом важно, что стало с людьми, местами и вещами, а не как это отозвалось в жизни города.
+  const lines = describeChanges(deps.rules, source)
+    .filter((l) => !l.startsWith('В жизни города'))
+    .map((l) => l.replace(/\. В жизни города: .*$/, ''));
   await refreshAfterChange(deps, city, source, except, lines.length ? lines.join('. ') : h.gist, h.day);
 }
 
@@ -179,7 +183,7 @@ function earlierBeats(city: City, front: Front): string[] {
 
 async function onMilestone(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
   front.milestonesFired += 1;
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   // Работа над посаженной историей сначала находит улики, потом застаёт события. Улики делятся
   // на вехи до развязки поровну: актов у истории может быть меньше, чем улик.
   const hidden = front.script?.clues.filter((c) => !c.revealed) ?? [];
@@ -252,7 +256,7 @@ function endings(front: Front): Array<'none'> {
 }
 
 async function avert(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   const will = willWords(city, front);
   // Скрытый виновник осложнения открывается, когда беду отвели: тайна осложнения в этом и состоит.
   const unmasked = front.origin === 'complication' ? applyStake(deps.rules, city, hiddenRefs(city, front).map((o) => ({ op: 'reveal' as const, target: o.id })), stakeCtx(deps, front, day)).changes : [];
@@ -300,7 +304,7 @@ async function avert(deps: FlowDeps, city: City, front: Front, day: number, out:
 async function completeDeed(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
   const parent = front.parentId ? findFront(city, front.parentId) : null;
   const target = parent && parent.status === 'active' ? parent : null;
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   const result = resultWords(city, front);
   const rolled = target && target.origin === 'player' ? rollFor(deps, city, front, target) : null;
   const changes = closeFront(deps.rules, city, front, 'done', day);
@@ -330,7 +334,7 @@ async function completeDeed(deps: FlowDeps, city: City, front: Front, day: numbe
 
 /** Недостижимое дело дошло до последней вехи: крах со следом. */
 async function collapse(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   const resolution = await tryAgent<Resolution>(
     deps,
     'resolver',
@@ -400,7 +404,7 @@ async function offerHelp(deps: FlowDeps, city: City, result: WorldObject, near: 
 
 /** Шкала заполнена: дело, поиск или удобный случай приносят свою ставку. */
 async function complete(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   const will = willWords(city, front);
   const expected = resultWords(city, front);
   const rolled = front.origin === 'player' ? rollFor(deps, city, front) : null;
@@ -502,7 +506,7 @@ async function onCompletion(deps: FlowDeps, city: City, front: Front, day: numbe
 
 /** Беда случилась (или пришёл час отложенной перемены): ставка исполняется. */
 async function strike(deps: FlowDeps, city: City, front: Front, stake: readonly StakeOp[], status: 'failed' | 'done', day: number, out: OutboundMessage[]): Promise<void> {
-  const lead = leadLabel(city, front);
+  const lead = leadLabel(city, front, true);
   const will = willWords(city, front);
   const event = front.outburst ?? front.description;
   const ops = await describeHits(deps, city, await resolveModify(deps, city, stake, event), event);

@@ -41,8 +41,10 @@ export function officerLabel(officer: Pick<Officer, 'title' | 'name' | 'gender'>
   return `${officer.title.toLowerCase()} ${officer.name} (${officer.gender === 'female' ? 'женщина' : 'мужчина'})`;
 }
 
-export function leadLabel(city: City, front: Pick<Front, 'id'>): { label: string | null; manner: string | null; officer: Officer | null } {
+export function leadLabel(city: City, front: Pick<Front, 'id'>, work = false): { label: string | null; manner: string | null; officer: Officer | null } {
   const lead = leadOf(city, front.id);
+  // Веха и развязка дела — плоды работы. Сановник, который беду только сдерживал, к ним руки не приложил.
+  if (work && lead?.hold) return { label: null, manner: null, officer: null };
   const officer = lead ? officerOf(city, lead) : null;
   // Сановник жреца беду только сдерживает: рассказчик не должен приписать ему решение.
   const manner = lead?.hold ? 'по наказу жреца только сдерживает беду и замедляет её, пока покровитель молчит' : lead?.text ? withSought(city, lead.text) : null;

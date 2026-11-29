@@ -68,6 +68,13 @@ describe('прогресс', () => {
     expect(dueEvent(front, 100)).toBe('completion');
   });
 
+  test('дело перескочило к концу: сразу развязка, без промежуточных вех', () => {
+    const front = deed();
+    front.progress = front.capacity;
+    expect(front.milestonesFired).toBe(0);
+    expect(dueEvent(front, 0)).toBe('completion');
+  });
+
   test('три рычага темпа суммируются', () => {
     const city = blankCity();
     const front = deed({ tempo: 1 });
