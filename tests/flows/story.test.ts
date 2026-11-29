@@ -8,6 +8,7 @@ import { today } from '../../src/flows/context.js';
 import { patronMessage } from '../../src/flows/priest-turn.js';
 import { runDueCities } from '../../src/flows/scheduler.js';
 import { orphanSecrets, storyCount, trimFree } from '../../src/flows/seeding.js';
+import { liveThreads } from '../../src/flows/complications.js';
 import { createObject } from '../../src/core/world/objects.js';
 import { parseScenario } from '../../src/core/world/scenario.js';
 import { rules } from '../helpers/fixtures.js';
@@ -195,6 +196,18 @@ test('посев: тайна, чья история кончилась, ждёт
   expect(orphanSecrets(city)).toEqual([]);
   front.status = 'cancelled';
   expect(orphanSecrets(city).map((o) => o.id)).toEqual(['worm']);
+});
+
+test('сколько историй идёт: фронты одной истории — одна, осложнение — своя, удача и часы не в счёт', () => {
+  const city = blankCity();
+  const make = (id: string, origin: 'story' | 'complication', storyId: string | null = null, plus = false) => {
+    const f = createFront({ id, form: 'threat', origin, title: id, description: id, capacity: 4, milestones: 1, risk: 'safe', footprint: [], day: 0, deadlineDay: 90 });
+    f.storyId = storyId;
+    f.plus = plus;
+    return f;
+  };
+  city.fronts.push(make('a', 'story', 's1'), make('b', 'story', 's1'), make('c', 'complication'), make('d', 'complication', null, true));
+  expect(liveThreads(city)).toBe(2);
 });
 
 test('история по зерну: не больше трёх фронтов и одного, что идёт к сроку сам', () => {

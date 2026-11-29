@@ -42,20 +42,15 @@ async function runQueue(deps: FlowDeps, city: City, day: number): Promise<Outbou
     const asg = city.assignments.find((a) => a.id === officer.assignmentId);
     const front = asg ? findFront(city, asg.frontId) : null;
     const work = front ? frontGist(front).replace(/[.!]+$/, '') : task;
+    const done = 'закончив прежнее';
     const gist = outcome.ok
-      ? `${who} освободился от прежнего дела и, как велел покровитель, ${took} за отложенное поручение: ${work}.`
-      : `Отложенное поручение покровителя не удалось начать: ${task}. ${outcome.say}`;
-    const msg = await record(deps, city, {
-      gist: officer.gender === 'female' ? gist.replace('освободился', 'освободилась') : gist,
-      changes: [],
-      source: 'steward',
-      frontId: front?.id ?? null,
-      day,
-      kind: 'beat',
-      officer,
-      announce: true,
-    });
+      ? `${who}, ${done}, ${took}, как велел покровитель, за то, что ждало: ${work}.`
+      : `Поручение покровителя, которое ждало своего часа, начать не удалось: ${task}. ${outcome.say}`;
+    // Начало того, что покровитель уже велел, отдельной вестью не идёт: строка в разговоре со жрецом.
+    // Весть — когда начать не вышло: тут нужно его слово.
+    const msg = await record(deps, city, { gist, changes: [], source: 'steward', frontId: front?.id ?? null, day, kind: 'beat', officer, announce: !outcome.ok || Boolean(city.night) });
     if (msg) out.push(msg);
+    if (outcome.ok && !city.night) appendDialog(city, { role: 'priest', text: gist, day, kind: 'news' });
   }
   return out;
 }

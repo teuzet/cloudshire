@@ -16,7 +16,7 @@ import { accidentLoss, buildBound, buildOpportunity, buildSide, capSideHit, hind
 import { dynamicTags, leanOf, markStory, plusChance, roomForTrouble } from '../core/world/director.js';
 import { candidates, drawOrder, isWordAnchor, rollRisk, type Candidate, type Moment, type RollKind } from '../core/world/dynamics.js';
 import { refreshTargets } from '../core/world/echo.js';
-import { closeFront, findFront, frontGist, shareDone, tempoSum } from '../core/world/fronts.js';
+import { activeFronts, closeFront, findFront, frontGist, shareDone, tempoSum } from '../core/world/fronts.js';
 import { linkPrice } from '../core/world/patch.js';
 import { complicationChance, diffPoints, dominantStat, magnitude, newObjectCapacity, rawToPoints } from '../core/world/numbers.js';
 import { findObject } from '../core/world/objects.js';
@@ -332,8 +332,10 @@ export function rollFor(deps: FlowDeps, city: City, front: Front, counter: Front
     counter.rollsFired += 1;
     return counter.rollsFired % risk.plusEvery === 0 ? 'plus' : 'heavy';
   }
+  // Игрок следит примерно за тремя историями сразу: чем больше их уже идёт, тем реже работа рождает новую.
+  const room = Math.max(0, 1 - liveThreads(city) / (deps.rules.seeding.activeStories + 1));
   const kind = rollRisk(
-    { chance: complicationChance(deps.rules, front.risk, tempoSum(city, front)), heavyShare: risk.heavyShare[front.risk], plusChance: plusChance(deps.rules, city) },
+    { chance: complicationChance(deps.rules, front.risk, tempoSum(city, front)) * room, heavyShare: risk.heavyShare[front.risk], plusChance: plusChance(deps.rules, city) },
     deps.random.rng,
   );
   if (kind) counter.rollsFired += 1;
@@ -523,4 +525,15 @@ function causeWords(parent: Front): string {
   const gist = frontGist(parent);
   const work = workWords(parent);
   return work.trim().startsWith(gist) ? work : `${gist}. ${work}`;
+}
+
+/** Сколько историй идёт: посаженная история — одна, сколько бы у неё ни было фронтов; живое осложнение — своя. */
+export function liveThreads(city: City): number {
+  const keys = new Set<string>();
+  for (const f of activeFronts(city)) {
+    if (f.form === 'clock' || f.plus) continue;
+    if (f.origin === 'story') keys.add(f.storyId ?? f.id);
+    else if (f.origin === 'complication') keys.add(f.id);
+  }
+  return keys.size;
 }
