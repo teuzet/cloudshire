@@ -10,6 +10,7 @@ import { createObject } from '../../src/core/world/objects.js';
 import { recomputeStats } from '../../src/core/world/stats.js';
 import { today } from '../../src/flows/context.js';
 import { processDue } from '../../src/flows/day.js';
+import { morningNews } from '../../src/flows/chronicle.js';
 import { addFront, refreshAllFronts } from '../../src/flows/fronts.js';
 import { storyCount } from '../../src/flows/seeding.js';
 import { playerWill } from '../../src/flows/will.js';
@@ -45,6 +46,24 @@ function trouble(s: Stand, day: number): Front {
 }
 
 describe('наказ: сдержать беду, ночь и пустяки', () => {
+  test('утренняя сводка: события пунктами, развязка первой, кого жрец поставил — строкой в конце', async () => {
+    const s = await town();
+    s.city.chronicle.push(
+      { id: 'c1', day: 20, text: 'У ворот сменили караул.', source: 'milestone', frontId: null },
+      { id: 'c2', day: 21, text: 'Маршал по наказу встал сдерживать беду, пока покровитель молчит: ропот квартала. Беда идёт медленнее.', source: 'steward', frontId: null },
+      { id: 'c3', day: 22, text: 'Пожар на складе потушен.', source: 'completion', frontId: null },
+    );
+    s.city.nightNews = ['c1', 'c2', 'c3'];
+    const msg = await morningNews(s.deps, s.city, 150);
+    expect(msg?.kind).toBe('news');
+    const user = lastUser(s.llm.callsTo('herald')[0]!);
+    expect(user).toContain('Повод: утро');
+    expect(user.indexOf('Событие 1, отдельное от прочих: Пожар на складе потушен.')).toBeGreaterThan(-1);
+    expect(user).toContain('Событие 2, отдельное от прочих: У ворот сменили караул.');
+    expect(user).toContain('Кого жрец поставил ночью: Маршал по наказу встал сдерживать беду, пока покровитель молчит: ропот квартала.');
+    expect(user).not.toContain('Беда идёт медленнее');
+  });
+
   test('ночью жрец ставит сановника сдерживать сразу: беда идёт медленнее, вести копятся до утренней', async () => {
     const s = await town();
     s.city.steward = { mode: 'wait', wait: 'season', spare: [], text: 'жди сезон' };
