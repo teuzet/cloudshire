@@ -140,6 +140,14 @@ export async function playerWill(deps: FlowDeps, city: City, office: Office, tex
     { label: 'project', frontId: null, projectId: null, deedKind: null, goal: order.slice(0, 400), manner: null, projectTempo: null, workTempo: null },
   );
 
+  // Дело истории уже и есть та работа, которую велят: замысел рядом с ним шёл бы вторым ходом той же
+  // работы, и вести рассказывали бы одно дважды. Приказ ложится на само дело.
+  const target = will.label === 'project' && will.frontId ? findFront(city, will.frontId) : null;
+  if (target && target.status === 'active' && target.origin === 'story' && target.form === 'deed' && !leadOf(city, target.id)) {
+    will.label = 'strategy';
+    will.manner = will.manner ?? will.goal;
+  }
+
   // Сановник, которого жрец поставил сдерживать беду, свободен для слова покровителя: большое дело
   // снимает его с беды. Малое дело (deed) он делает, отвлёкшись, и потом возвращается держать.
   const held = assignmentOf(city, officer);

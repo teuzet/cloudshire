@@ -113,6 +113,18 @@ describe('срок истории — отдельные часы', () => {
     expect(find.status).toBe('done');
   });
 
+  test('приказ сделать то, что и есть дело истории, ложится на само дело, а не вторым замыслом', async () => {
+    const s = await planted(lanternIsle());
+    const { city } = s;
+    const deed = s.fronts.find((f) => f.form === 'find')!;
+    deed.form = 'deed';
+    s.llm.script('will-interpreter', toolReply('submit_will', { label: 'project', front_id: deed.id, goal: 'Разобрать надписи на башне и переписать их', manner: null }));
+    const out = await playerWill(s.deps, s.city, 'keeper', 'Разобрать надписи на башне и переписать их', await now(s));
+    expect(out.ok).toBe(true);
+    expect(leadOf(city, deed.id)?.text).toBe('Разобрать надписи на башне и переписать их');
+    expect(city.projects).toHaveLength(0);
+  });
+
   test('якорь держит срок: гонки больше нет; якорь сбили — срок идёт с того места, где встал', async () => {
     const s = await planted(lanternIsle());
     const { city } = s;
