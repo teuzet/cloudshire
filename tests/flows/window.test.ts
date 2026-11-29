@@ -138,6 +138,19 @@ describe('срок истории — отдельные часы', () => {
     expect(city.chronicle.at(-2)!.text).toContain('Фонари горят и днём');
   });
 
+  test('мягкая опора в летопись не идёт, остановка — идёт', async () => {
+    const s = await planted(lanternIsle());
+    const { city } = s;
+    const [a] = s.fronts;
+    const day = await now(s);
+    const held = (effect: 'slow' | 'stop') => ({ kind: 'front_held' as const, frontId: a!.id, title: 'Фонари гаснут', objectId: 'x', name: 'Засека', effect, motion: 'clock' as const });
+    const made = { kind: 'object_created' as const, objectId: 'x', name: 'Засека', type: 'structure' as const, description: 'Стволы вокруг рощи.' };
+    await record(s.deps, city, { changes: [made as never, held('slow')], day, officer: null, announce: false, gist: 'Поставили засеку.', source: 'completion', frontId: a!.id, kind: 'beat' });
+    expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).not.toContain('медленнее');
+    await record(s.deps, city, { changes: [made as never, held('stop')], day, officer: null, announce: false, gist: 'Поставили засеку.', source: 'completion', frontId: a!.id, kind: 'beat' });
+    expect(lastUser(s.llm.callsTo('chronicler').at(-1)!)).toContain('Пока есть Засека, остановлено');
+  });
+
   test('якорь держит срок: гонки больше нет; якорь сбили — срок идёт с того места, где встал', async () => {
     const s = await planted(lanternIsle());
     const { city } = s;

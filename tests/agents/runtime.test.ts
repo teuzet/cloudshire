@@ -3,6 +3,7 @@ import { z } from 'zod';
 import { FakeLlm, textReply, toolReply, toolsReply } from '../../src/adapters/llm/fake.js';
 import { fixedSettings, parseAgentSettings } from '../../src/agents/_shared/settings.js';
 import { AgentError, runStructured, runToolLoop, type StructuredAgent } from '../../src/agents/_shared/runtime.js';
+import { lateUnsaid } from '../../src/agents/priest/run.js';
 
 const echo: StructuredAgent<{ allowed: string[] }, { pick: string }, string> = {
   name: 'echo',
@@ -91,6 +92,26 @@ describe('цикл тулов', () => {
       runToolLoop(deps(llm), { agent: 'p', system: 's', messages: [{ role: 'user', content: 'u' }], tools, final, ctx: { sum: 0 }, maxSteps: 3 }),
     ).rejects.toBeInstanceOf(AgentError);
     expect(llm.requests.map((r) => r.toolChoice)).toEqual(['required', 'required', { name: 'submit_reply' }]);
+  });
+
+  test('проверка итога: речь без главного переписывают один раз', async () => {
+    const llm = new FakeLlm().script('p', toolsReply(['add', { n: 1 }], ['submit_reply', { text: 'ок' }]), toolReply('submit_reply', { text: 'ок, но не успеем' }));
+    const check = (f: { text: string }) => (f.text.includes('не успеем') ? null : 'скажи, что не успеем');
+    const r = await runToolLoop(deps(llm), { agent: 'p', system: 's', messages: [{ role: 'user', content: 'u' }], tools, final: { ...final, check }, ctx: { sum: 0 } });
+    expect(r.final.text).toBe('ок, но не успеем');
+    expect(JSON.stringify(llm.requests[1]!.messages.at(-1))).toContain('скажи, что не успеем');
+    // Второй раз не спрашивают: речь принимается как есть.
+    const again = new FakeLlm().script('p', toolReply('submit_reply', { text: 'ок' }), toolReply('submit_reply', { text: 'всё равно ок' }));
+    const r2 = await runToolLoop(deps(again), { agent: 'p', system: 's', messages: [{ role: 'user', content: 'u' }], tools, final: { ...final, check }, ctx: { sum: 0 } });
+    expect(r2.final.text).toBe('всё равно ок');
+  });
+
+  test('жрец обязан сказать, что дело к сроку не успеет', () => {
+    const late = [{ result: { ok: true, say: 'Маршал ведёт «Коконы». Работы: недели. До срока меньше: к сроку не успеть.' } }];
+    expect(lateUnsaid('Воля исполнена. Маршал ведёт дозор к роще.', late)).toContain('к сроку не успеет');
+    expect(lateUnsaid('Маршал ведёт дозор, но к сроку он не успеет.', late)).toBeNull();
+    expect(lateUnsaid('Боюсь, мы опоздаем: сборщики будут раньше.', late)).toBeNull();
+    expect(lateUnsaid('Воля исполнена.', [{ result: { ok: true, say: 'Работы: недели.' } }])).toBeNull();
   });
 
   test('неизвестный тул и кривые аргументы — ошибкой в результат, без падения', async () => {

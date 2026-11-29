@@ -56,9 +56,10 @@ export function clockRateOf(rules: Rules, city: ClockCity, front: Pick<Front, 'i
     if (hold.effect === 'slow') rate *= rules.fronts.hold.slowFactor;
     if (hold.effect === 'hurry') rate *= rules.fronts.hold.hurryFactor;
   }
-  // Сановник, которого поставил жрец, сдерживает беду; ночью игрока все сроки идут медленнее.
+  // Сановник у беды её сдерживает: и тот, кого поставил жрец, и тот, кто решает её по слову покровителя.
+  // Иначе взяться за беду всерьёз было бы хуже, чем просто стоять рядом. Ночью игрока все сроки идут медленнее.
   const lead = city.assignments?.find((a) => a.status === 'active' && a.frontId === front.id);
-  if (lead?.hold && !lead.paused) rate *= rules.fronts.steward.holdFactor;
+  if (lead && !lead.paused) rate *= rules.fronts.steward.holdFactor;
   if (city.night) rate *= rules.time.night.clockFactor;
   return rate;
 }

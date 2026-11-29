@@ -222,7 +222,13 @@ export async function runToolLoop<C, F>(
     system: string;
     messages: LlmMessage[];
     tools: LoopTool<C>[];
-    final: { name: string; description: string; schema: z.ZodType<F, z.ZodTypeDef, unknown> };
+    final: {
+      name: string;
+      description: string;
+      schema: z.ZodType<F, z.ZodTypeDef, unknown>;
+      /** Проверка смысла итога по сделанному за ход: строка — что поправить; модель переписывает итог один раз. */
+      check?: (final: F, calls: ToolLoopResult<F>['calls']) => string | null;
+    };
     ctx: C;
     maxSteps?: number;
     /** Тул, который модель обязана вызвать первым (например, чтение сведений). */
@@ -240,6 +246,7 @@ export async function runToolLoop<C, F>(
   const messages = [...args.messages];
   const calls: ToolLoopResult<F>['calls'] = [];
   let usage = NO_USAGE;
+  let checked = false;
 
   for (let step = 1; step <= maxSteps; step++) {
     const lastStep = step === maxSteps;
@@ -284,7 +291,11 @@ export async function runToolLoop<C, F>(
       }
       if (tc.name === args.final.name) {
         const parsed = args.final.schema.safeParse(parsedArgs);
-        if (parsed.success) {
+        const fix = parsed.success && !checked && !lastStep ? (args.final.check?.(parsed.data, calls) ?? null) : null;
+        if (parsed.success && fix) {
+          checked = true;
+          messages.push({ role: 'tool', toolCallId: tc.id, content: JSON.stringify({ error: fix }) });
+        } else if (parsed.success) {
           final = parsed.data;
           messages.push({ role: 'tool', toolCallId: tc.id, content: JSON.stringify({ ok: true }) });
         } else {

@@ -74,7 +74,10 @@ function remember(deps: FlowDeps, city: City, changes: readonly Change[], text: 
 /** Записать случившееся и, если надо, вернуть весть для отправки после сохранения. */
 export async function record(deps: FlowDeps, city: City, h: Happening): Promise<OutboundMessage | null> {
   const history = storyHistory(city, h.frontId);
-  const lines = isNotable(h.changes) ? describeChanges(deps.rules, h.changes) : [];
+  // Опора, которая останавливает беду или отпускает её, — событие. Мягкие опоры («пока есть засека,
+  // медленнее…») — устройство мира: их знает жрец по связям, а летопись и весть рассказывают само случившееся.
+  const told = h.changes.filter((c) => (c.kind !== 'front_held' && c.kind !== 'front_freed') || c.effect === 'stop');
+  const lines = isNotable(told) ? describeChanges(deps.rules, told) : [];
   const text = lines.length
     ? await tryAgent(
         deps,

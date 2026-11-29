@@ -123,7 +123,8 @@ describe('наказ: сдержать беду, ночь и пустяки', ()
     const lead = leadOf(s.city, tension.id)!;
     expect(lead.hold).toBeFalsy();
     expect(tension.ratePerDay).toBeGreaterThan(0);
-    expect(tension.clockRate).toBe(1);
+    // Взяться за беду всерьёз не хуже, чем сдерживать: срок идёт так же медленно.
+    expect(tension.clockRate).toBe(s.r.fronts.steward.holdFactor);
   });
 
   test('«не беспокоить по пустякам»: мелкую историю жрец решает сам и молча', async () => {

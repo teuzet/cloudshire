@@ -219,6 +219,16 @@ const TOOLS: LoopTool<PriestHandlers>[] = [
   ),
 ];
 
+const LATE = /к сроку не успеть/;
+const SAID_LATE = /не\s+(по)?успе|опозда|не\s+хватит\s+времени|раньше,?\s+чем\s+(мы\s+)?(закончим|успеем|справимся)|слишком\s+поздно|не\s+в\s+срок/i;
+
+/** Мир сказал, что дело к сроку не успеет, а в речи жреца этого нет: покровитель должен это узнать. */
+export function lateUnsaid(text: string, calls: ReadonlyArray<{ result: unknown }>): string | null {
+  const late = calls.some((c) => LATE.test(String((c.result as { say?: unknown } | null)?.say ?? '')));
+  if (!late || SAID_LATE.test(text)) return null;
+  return 'Покровитель ещё не знает главного: эта работа к сроку не успеет. Скажи ему это прямо, своими словами, в той же речи, и снова вызови submit_reply.';
+}
+
 export async function runPriestTurn(deps: AgentDeps, input: PriestTurnInput, handlers: PriestHandlers): Promise<PriestTurn> {
   const { rules, city, day } = input;
   const system = composeSystem(
@@ -231,7 +241,7 @@ export async function runPriestTurn(deps: AgentDeps, input: PriestTurnInput, han
     system,
     messages: dialogMessages(city.dialog.slice(-(input.dialogDepth ?? 12)), input.message, input.quote),
     tools: TOOLS,
-    final: { name: 'submit_reply', description: 'Речь жреца покровителю. Только её он увидит.', schema: replySchema },
+    final: { name: 'submit_reply', description: 'Речь жреца покровителю. Только её он увидит.', schema: replySchema, check: (reply, calls) => lateUnsaid(reply.text, calls) },
     ctx: handlers,
     maxSteps: 8,
   });
