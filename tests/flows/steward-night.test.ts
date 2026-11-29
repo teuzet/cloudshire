@@ -65,12 +65,12 @@ describe('наказ: сдержать беду, ночь и пустяки', ()
     // Ночью ни одной вести: всё копится до утра.
     expect(s.llm.callsTo('herald')).toHaveLength(0);
     expect(s.city.nightNews).toHaveLength(1);
-    // Утро: одна весть обо всём, что было ночью.
+    // Утро: за ночь жрец только поставил сановника — вести нет, строка в разговоре.
     const out = await at(s, 150);
     expect(s.city.night).toBe(false);
-    expect(s.llm.callsTo('herald')).toHaveLength(1);
-    expect(lastUser(s.llm.callsTo('herald')[0]!)).toContain('Повод: утро');
-    expect(out.filter((m) => m.kind === 'news')).toHaveLength(1);
+    expect(s.llm.callsTo('herald')).toHaveLength(0);
+    expect(out.filter((m) => m.kind === 'news')).toHaveLength(0);
+    expect(s.city.dialog.at(-1)?.text).toContain('сдерживать беду');
     expect(s.city.nightNews).toEqual([]);
     expect(tension.clockRate).toBeCloseTo(s.deps.rules.fronts.steward.holdFactor);
   });

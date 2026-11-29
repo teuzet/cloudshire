@@ -128,6 +128,11 @@ export async function morningNews(deps: FlowDeps, city: City, day: number): Prom
   const rank = (e: ChronicleEntry) => (e.source === 'deadline' || e.source === 'completion' ? 0 : 1);
   const main = entries.filter((e) => e.source !== 'steward').sort((a, b) => rank(a) - rank(b));
   const holds = entries.filter((e) => e.source === 'steward').map((e) => (e.text.split(/(?<=[.!?])\s+/)[0] ?? e.text).replace(/[.!]+$/, ''));
+  // За ночь жрец только ставил сановников: весть не нужна, хватит строки в разговоре.
+  if (!main.length) {
+    for (const e of entries) appendDialog(city, { role: 'priest', text: e.text, day, kind: 'news' });
+    return null;
+  }
   const text = [
     ...main.map((e, i) => `Событие ${i + 1}, отдельное от прочих: ${e.text}`),
     holds.length ? `Кого жрец поставил ночью: ${holds.join('; ')}.` : null,
