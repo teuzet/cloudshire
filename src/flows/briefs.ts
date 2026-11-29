@@ -44,7 +44,8 @@ export function officerLabel(officer: Pick<Officer, 'title' | 'name' | 'gender'>
 export function leadLabel(city: City, front: Pick<Front, 'id'>): { label: string | null; manner: string | null; officer: Officer | null } {
   const lead = leadOf(city, front.id);
   const officer = lead ? officerOf(city, lead) : null;
-  const manner = lead?.text ? withSought(city, lead.text) : null;
+  // Сановник жреца беду только сдерживает: рассказчик не должен приписать ему решение.
+  const manner = lead?.hold ? 'по наказу жреца только сдерживает беду и замедляет её, пока покровитель молчит' : lead?.text ? withSought(city, lead.text) : null;
   return { label: officer ? officerLabel(officer) : null, manner, officer };
 }
 

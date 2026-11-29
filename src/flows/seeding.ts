@@ -8,7 +8,7 @@
 import { nightOf } from '../core/world/night.js';
 import { scheduleJob } from '../core/jobs.js';
 import type { Change } from '../core/world/changes.js';
-import { activeFronts, closeFront, endersOf } from '../core/world/fronts.js';
+import { activeFronts, closeFront, endersOf, frontObjectIds } from '../core/world/fronts.js';
 import { leadOf } from '../core/world/assignments.js';
 import { monthsToDays, rawToPoints } from '../core/world/numbers.js';
 import { mysteryObjectIds } from '../core/lore.js';
@@ -71,10 +71,19 @@ function freeScale(deps: FlowDeps): Scale {
  */
 function focusNames(city: City, day: number): string[] {
   const nodes = nodeObjects(city).filter((o) => o.status === 'active');
+  // Тайна, на которую намекнули, а история её кончилась: город ждёт разгадки, и новая история её открывает.
+  const orphans = orphanSecrets(city);
   const pulled = city.objects
     .filter((o) => o.status === 'active' && !o.hidden && !o.temporary && pullOf(o, day) > 0)
     .sort((a, b) => pullOf(b, day) - pullOf(a, day));
-  return [...new Set([...nodes, ...pulled].map((o) => o.name))].slice(0, 4);
+  return [...new Set([...nodes, ...orphans, ...pulled].map((o) => o.name))].slice(0, 4);
+}
+
+/** Скрытые объекты прежних историй, которых не касается ни один живой фронт. Тайны острова — не в счёт. */
+export function orphanSecrets(city: City): WorldObject[] {
+  const mystery = mysteryObjectIds(city);
+  const touched = new Set(activeFronts(city).flatMap((f) => frontObjectIds(f)));
+  return city.objects.filter((o) => o.status === 'active' && o.hidden && !mystery.has(o.id) && !touched.has(o.id) && o.createdDay > 0);
 }
 
 /** Что с объектом было: последние строки его памяти, чтобы новая история помнила старую. */
@@ -91,7 +100,7 @@ function writerObjects(city: City): WorldObject[] {
     .map((o) => ({
       ...o,
       status: 'active' as const,
-      description: [o.description, isDeparted(o) ? `Сейчас их в городе нет: ушли после «${o.out?.cause}».` : nearWords(city, o, true), pastWords(o)].filter(Boolean).join(' '),
+      description: [o.hidden ? `Городу это пока неизвестно (hidden: true, история может открыть это через uncover): ${o.description}` : o.description, isDeparted(o) ? `Сейчас их в городе нет: ушли после «${o.out?.cause}».` : nearWords(city, o, true), pastWords(o)].filter(Boolean).join(' '),
     }));
 }
 

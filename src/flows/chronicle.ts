@@ -104,7 +104,18 @@ export async function morningNews(deps: FlowDeps, city: City, day: number): Prom
   city.nightNews = [];
   const entries = city.chronicle.filter((e) => ids.has(e.id)).slice(-12);
   if (!entries.length) return null;
-  const entry: ChronicleEntry = { ...entries.at(-1)!, text: entries.map((e) => e.text).join('\n\n') };
+  // Каждое событие отдельным пунктом, чтобы весть не сплела их в одно; важное (развязки) первым.
+  // Кого жрец поставил сдерживать беды, идёт одной строкой в конце.
+  const rank = (e: ChronicleEntry) => (e.source === 'deadline' || e.source === 'completion' ? 0 : 1);
+  const main = entries.filter((e) => e.source !== 'steward').sort((a, b) => rank(a) - rank(b));
+  const holds = entries.filter((e) => e.source === 'steward').map((e) => (e.text.split(/(?<=[.!?])\s+/)[0] ?? e.text).replace(/[.!]+$/, ''));
+  const text = [
+    ...main.map((e, i) => `Событие ${i + 1}, отдельное от прочих: ${e.text}`),
+    holds.length ? `Кого жрец поставил ночью: ${holds.join('; ')}.` : null,
+  ]
+    .filter(Boolean)
+    .join('\n\n');
+  const entry: ChronicleEntry = { ...entries.at(-1)!, text };
   const news = await tryAgent(
     deps,
     'herald',

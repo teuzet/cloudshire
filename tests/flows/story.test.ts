@@ -7,7 +7,8 @@ import { playerWill } from '../../src/flows/will.js';
 import { today } from '../../src/flows/context.js';
 import { patronMessage } from '../../src/flows/priest-turn.js';
 import { runDueCities } from '../../src/flows/scheduler.js';
-import { storyCount, trimFree } from '../../src/flows/seeding.js';
+import { orphanSecrets, storyCount, trimFree } from '../../src/flows/seeding.js';
+import { createObject } from '../../src/core/world/objects.js';
 import { parseScenario } from '../../src/core/world/scenario.js';
 import { rules } from '../helpers/fixtures.js';
 import { createFront } from '../../src/core/world/fronts.js';
@@ -182,6 +183,18 @@ test('посев: поиск, за который никто не взялся, 
   expect(storyCount(city)).toBe(1);
   city.fronts.push(make('c', 'threat'));
   expect(storyCount(city)).toBe(2);
+});
+
+test('посев: тайна, чья история кончилась, ждёт новой истории; пока её касается живой фронт — нет', () => {
+  const city = blankCity();
+  const worm = createObject(rules(), { id: 'worm', type: 'creature', name: 'Червь', description: 'Червь в соли.', hidden: true, day: 5 });
+  city.objects.push(worm);
+  const front = createFront({ id: 'f', form: 'find', origin: 'story', title: 'f', description: 'f', capacity: 4, milestones: 1, risk: 'safe', footprint: [], day: 5 });
+  front.refs = ['worm'];
+  city.fronts.push(front);
+  expect(orphanSecrets(city)).toEqual([]);
+  front.status = 'cancelled';
+  expect(orphanSecrets(city).map((o) => o.id)).toEqual(['worm']);
 });
 
 test('история по зерну: не больше трёх фронтов и одного, что идёт к сроку сам', () => {

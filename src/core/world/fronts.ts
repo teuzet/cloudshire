@@ -253,6 +253,26 @@ export function deadlineOf(city: Pick<City, 'fronts' | 'objects'>, front: Front)
   return best;
 }
 
+/**
+ * Дело на волоске. Срок `front` наступил, а дело, которое он кончит (сама угроза или фронт,
+ * который уносят часы), почти готово и идёт: срок один раз отодвигается до его конца.
+ * Возвращает новый день срока или null.
+ */
+export function graceDay(rules: Pick<Rules, 'fronts'>, city: Pick<City, 'fronts' | 'objects'>, front: Front, day: number): number | null {
+  if (front.graced || front.deadlineDay == null) return null;
+  const { share, maxDays } = rules.fronts.grace;
+  const saved = [front, ...activeFronts(city).filter((other) => other.id !== front.id && endersOf(city, other).some((e) => e.id === front.id))];
+  let best: number | null = null;
+  for (const f of saved) {
+    if (f.status !== 'active' || f.capacity <= 0) continue;
+    if (shareDone(f, day) + EPS < share) continue;
+    const left = daysLeft(f, day);
+    if (left == null || left > maxDays) continue;
+    best = best == null ? left : Math.min(best, left);
+  }
+  return best == null ? null : day + Math.max(1, best);
+}
+
 /** Часы и угрозы, которые своим срабатыванием кончат этот фронт; среди них и остановленные якорем. */
 export function endersOf(city: Pick<City, 'fronts' | 'objects'>, front: Front): Front[] {
   const carriers = front.livesOn ? withOuter(city, [front.livesOn]) : new Set<string>();

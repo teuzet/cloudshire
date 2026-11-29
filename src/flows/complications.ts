@@ -184,7 +184,7 @@ export async function complicate(
       dressEvent(deps.agents, {
         skeleton: plan.skeleton,
         shape: plan.shape,
-        cause: `${frontGist(parent)}. ${workWords(parent)}`,
+        cause: causeWords(parent),
         actor: role ? { object: briefOf(role, city), touch: plan.touch } : null,
         themes: themeNames(city),
         names: names.map((n) => `${n.name} (${n.gender === 'female' ? 'ж' : 'м'})`),
@@ -516,4 +516,11 @@ async function revalueStake(deps: FlowDeps, city: City, front: Front, event: str
   front.progress = share * front.capacity;
   front.progressDay = Math.max(front.progressDay, day);
   front.profile = dominantStat(points) ?? front.profile;
+}
+
+/** Причина осложнения: суть дела и его описание, без повтора, когда описание и есть суть. */
+function causeWords(parent: Front): string {
+  const gist = frontGist(parent);
+  const work = workWords(parent);
+  return work.trim().startsWith(gist) ? work : `${gist}. ${work}`;
 }

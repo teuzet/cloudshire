@@ -88,6 +88,31 @@ describe('срок истории — отдельные часы', () => {
     expect(city.fronts.filter((f) => f.status === 'active')).toHaveLength(0);
   });
 
+  test('дело на волоске: почти готовый поиск часы один раз дожидаются', async () => {
+    const s = await planted(lanternIsle());
+    const { city } = s;
+    const find = s.fronts.find((f) => f.form === 'find')!;
+    const clock = s.fronts.find((f) => f.form === 'clock')!;
+    const end = clock.deadlineDay!;
+    await at(s, end - 30);
+    await study(s, find);
+    // Поиск почти пройден к сроку: остаётся несколько дней работы.
+    await at(s, end - 1);
+    find.progress = find.capacity * 0.9;
+    find.progressDay = end - 1;
+    find.milestonesFired = find.milestones - 1;
+    const left = Math.ceil((find.capacity * 0.1) / find.ratePerDay);
+    expect(left).toBeLessThanOrEqual(s.r.fronts.grace.maxDays);
+    refreshAllFronts(s.deps, city, end - 1);
+
+    await at(s, end);
+    expect(clock.status).toBe('active');
+    expect(clock.graced).toBe(true);
+    expect(clock.deadlineDay).toBeGreaterThan(end);
+    await at(s, clock.deadlineDay!);
+    expect(find.status).toBe('done');
+  });
+
   test('якорь держит срок: гонки больше нет; якорь сбили — срок идёт с того места, где встал', async () => {
     const s = await planted(lanternIsle());
     const { city } = s;

@@ -324,6 +324,8 @@ export interface Front {
   storyId?: string | null;
   /** С какого дня история ждёт слова покровителя: сановник довёл этап и вернулся. От него ждёт и наказ. */
   waitingSince?: number | null;
+  /** Срок уже отодвигали ради дела на волоске: второй раз не отодвигают. */
+  graced?: boolean;
   status: 'active' | 'done' | 'failed' | 'cancelled';
   createdDay: number;
   resolvedDay: number | null;

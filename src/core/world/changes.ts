@@ -68,12 +68,12 @@ function strength(abs: number): string {
   return 'резко';
 }
 
-/** Как сдвиг стата виден в жизни города: [рост, спад]. Названия показателей в тексты не идут. */
-const LIFE_WORDS: Record<(typeof STAT_IDS)[number], readonly [string, string]> = {
-  prosperity: ['в лавках, мастерских и амбарах прибавилось', 'в лавках, мастерских и амбарах убавилось'],
-  security: ['на улицах и у стен стало спокойнее', 'на улицах и у стен стало тревожнее'],
-  knowledge: ['знающих людей и записей прибавилось', 'знающих людей и записей убавилось'],
-  influence: ['к слову города прислушиваются охотнее', 'к слову города прислушиваются меньше'],
+/** Где сдвиг стата виден в жизни города. Названия показателей в тексты не идут; что именно задето, видно из события. */
+const LIFE_WORDS: Record<(typeof STAT_IDS)[number], string> = {
+  prosperity: 'хлеб, ремесло, торговля или запасы',
+  security: 'стража, стены или порядок на улицах',
+  knowledge: 'учёность, лечение, дозор или разведка',
+  influence: 'люди, дома, слухи или умение договориться',
 };
 
 /** Сдвиг статов словами о жизни: агенты и игрок не видят ни чисел, ни названий показателей. */
@@ -82,9 +82,9 @@ export function statShiftWords(_rules: Pick<Rules, 'stats'>, delta: Partial<Stat
   for (const id of STAT_IDS) {
     const v = Number(delta[id]) || 0;
     if (Math.abs(v) < 0.5) continue;
-    parts.push(`${strength(Math.abs(v))} ${v > 0 ? LIFE_WORDS[id][0] : LIFE_WORDS[id][1]}`);
+    parts.push(`${strength(Math.abs(v))} ${v > 0 ? 'лучше' : 'хуже'}: ${LIFE_WORDS[id]}`);
   }
-  return parts.join(', ');
+  return parts.join('; ');
 }
 
 export const FORM_WORDS: Record<FrontForm, string> = {

@@ -43,7 +43,7 @@ export const beatWriter: StructuredAgent<BeatInput, BeatRaw, Beat> = {
       `Дело: «${title}». ${description}`,
       before?.length ? `Уже записано об этом деле:\n${before.map((b) => `- ${b}`).join('\n')}` : null,
       `Пройдено: ${shareWords(share)}`,
-      result ? `Что должно получиться: ${result}` : null,
+      result ? (share >= 1 ? `Чем увенчалась работа: ${result}` : `Цель дела, она ещё впереди: ${result}`) : null,
       lead ? `Ведёт: ${lead}${manner ? `. Способ: ${manner}` : ''}` : 'Дело идёт само, без ведущего',
       reveal ? `Открывается сведение: ${reveal}` : null,
       `Разрешённые эффекты: ${allowed.join(', ')}`,

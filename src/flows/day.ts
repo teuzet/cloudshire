@@ -15,7 +15,7 @@ import { accrueMana } from '../core/mana.js';
 import { DAYS_PER_MONTH } from '../core/time.js';
 import { describeChanges, type Change } from '../core/world/changes.js';
 import { tensionToThreat } from '../core/world/complications.js';
-import { dueEvent, findFront, frontGist, frontObjectIds, neighbors, closeFront, settleProgress, shareDone } from '../core/world/fronts.js';
+import { dueEvent, findFront, frontGist, frontObjectIds, neighbors, closeFront, settleProgress, shareDone, graceDay } from '../core/world/fronts.js';
 import { attachedTo, findObject, deleteWithChildren, scalePull } from '../core/world/objects.js';
 import { fillOffices } from './succession.js';
 import { closeAssignment, leadOf } from '../core/world/assignments.js';
@@ -552,6 +552,13 @@ async function strike(deps: FlowDeps, city: City, front: Front, stake: readonly 
 }
 
 async function onDeadline(deps: FlowDeps, city: City, front: Front, day: number, out: OutboundMessage[]): Promise<void> {
+  // Дело на волоске: почти готовое дело срок дожидается, молча. Срыв на последнем шаге обиден, а не интересен.
+  const grace = graceDay(deps.rules, city, front, day);
+  if (grace != null) {
+    front.deadlineDay = grace;
+    front.graced = true;
+    return;
+  }
   // Удобный случай просто уходит.
   if (front.plus) {
     const changes = closeFront(deps.rules, city, front, 'cancelled', day, { outcome: 'expired' });
