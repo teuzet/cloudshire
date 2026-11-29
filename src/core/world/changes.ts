@@ -162,7 +162,9 @@ export function describeChanges(rules: Pick<Rules, 'stats'>, changes: readonly C
     switch (c.kind) {
       case 'object_created': {
         if (c.hidden) break;
-        const shift = statShiftWords(rules, c.points);
+        // Чем новое полезно или вредно, говорит его описание; строка о жизни города тут только
+        // повторяла бы сферу словами показателя («укрепило учёность и дозор»).
+        const shift = c.points && Object.values(c.points).some((v) => Number(v) < -0.5) ? statShiftWords(rules, c.points) : '';
         const head = c.temporary ? null : c.story ? 'В событии' : 'Появилось';
         // Объект истории описан в самом событии; слово типа («группа людей» о стае ворон) только сбивает.
         const kind = c.story ? '' : ` (${TYPE_WORDS[c.type]})`;
