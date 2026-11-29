@@ -71,6 +71,12 @@ export function bareTime(text: string): { hour: number; minute: number } | null 
   return m ? { hour: Number(m[1]), minute: Number(m[2]) } : null;
 }
 
+/** Час внутри реплики («сейчас у меня 19:40»): ровно одно время вида ЧЧ:ММ. */
+export function timeIn(text: string): { hour: number; minute: number } | null {
+  const all = [...text.matchAll(/(?<![\d:.])([01]?\d|2[0-3])\s*:\s*([0-5]\d)(?![\d:])/g)];
+  return all.length === 1 ? { hour: Number(all[0]![1]), minute: Number(all[0]![2]) } : null;
+}
+
 /** Ответ на названный час. `priest` — когда отвечает сам жрец: он говорит о себе в первом лице. */
 export function localTimeWords(t: { hour: number; minute: number }, priest?: { gender: 'male' | 'female' } | null): string {
   const hh = String(t.hour).padStart(2, '0');

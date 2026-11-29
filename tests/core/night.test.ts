@@ -47,3 +47,11 @@ describe('час игрока на генезисе', () => {
     expect(await onboardingMessage(s.deps, { ownerId: 'u1', text: 'ну что там?' })).toMatchObject({ kind: 'busy', text: 'Город ещё поднимается. Жрец напишет, когда всё будет готово.' });
   });
 });
+
+test('час внутри реплики: ровно одно время ЧЧ:ММ', async () => {
+  const { timeIn } = await import('../../src/core/world/night.js');
+  expect(timeIn('Слышу. Сейчас у меня 19:40.')).toEqual({ hour: 19, minute: 40 });
+  expect(timeIn('Встреча в 9:05, потом решим')).toEqual({ hour: 9, minute: 5 });
+  expect(timeIn('с 10:00 до 12:00')).toBeNull();
+  expect(timeIn('построй три башни')).toBeNull();
+});

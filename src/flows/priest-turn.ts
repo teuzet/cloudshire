@@ -19,7 +19,7 @@ import type { CityLocks } from './city-lock.js';
 import { newId, requireWorld, sendAll, today, tryAgent, type FlowDeps } from './context.js';
 import { processDue, setLocalTime } from './day.js';
 import { morningNews } from './chronicle.js';
-import { bareTime, localTimeWords } from '../core/world/night.js';
+import { bareTime, localTimeWords, timeIn } from '../core/world/night.js';
 import { playerWill, withdraw } from './will.js';
 
 const MAX_NOTES = 20;
@@ -172,6 +172,9 @@ export async function patronMessage(
     let reply: PatronReply;
     // Ответ на вопрос генезиса о местном часе: его запоминает код, жрецу тут говорить нечего.
     const local = city.dayClock?.told ? null : bareTime(args.text);
+    // Час внутри обычной реплики тоже запоминается, а сама реплика идёт жрецу.
+    const inside = local || city.dayClock?.told ? null : timeIn(args.text);
+    if (inside) setLocalTime(deps, city, day, inside.hour, inside.minute);
     if (local) {
       setLocalTime(deps, city, day, local.hour, local.minute);
       reply = { kind: 'reply', text: localTimeWords(local, city.priest), acted: false, manaLeft: Math.floor(city.mana.value) };
@@ -181,7 +184,7 @@ export async function patronMessage(
       try {
         const turn = await runPriestTurn(
           deps.agents,
-          { rules: deps.rules, city, day, message: args.text, quote: args.quote ?? null, dialogDepth: deps.rules.priest.dialogDepth },
+          { rules: deps.rules, city, day, message: inside ? `${args.text}\n\n(Свой час покровитель назвал, ответ о нём уже дан; об этом часе не говори.)` : args.text, quote: args.quote ?? null, dialogDepth: deps.rules.priest.dialogDepth },
           handlersFor(deps, city, day),
         );
         const cost = turnCost(deps.rules, { acted: turn.acted });
@@ -190,7 +193,8 @@ export async function patronMessage(
         appendDialog(city, { role: 'priest', text: turn.reply, day, kind: 'reply' });
         // Воля покровителя могла унести человека с должности: преемник встаёт сразу.
         news.push(...(await fillOffices(deps, city, day)));
-        reply = { kind: 'reply', text: turn.reply, acted: turn.acted, manaLeft: Math.floor(city.mana.value) };
+        const said = inside ? `${localTimeWords(inside, city.priest)}\n\n${turn.reply}` : turn.reply;
+        reply = { kind: 'reply', text: said, acted: turn.acted, manaLeft: Math.floor(city.mana.value) };
       } catch (err) {
         deps.log?.warn('priest_failed', { cityId: city.id, error: String(err) });
         city = beforeTurn;
