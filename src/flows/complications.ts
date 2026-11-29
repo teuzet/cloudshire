@@ -5,6 +5,8 @@
  * коротким текстом, код считает ёмкость, срок и ставку.
  */
 
+import { clipWords } from '../core/text.js';
+import { storyFrontIds } from './chronicle.js';
 import { reapplyResistance } from '../core/world/resist.js';
 import type { City, Front, StakeOp, StoryTags, WorldObject } from '../core/city.js';
 import type { Dynamic, Shape, StatMap } from '../core/rules.js';
@@ -185,6 +187,7 @@ export async function complicate(
         skeleton: plan.skeleton,
         shape: plan.shape,
         cause: causeWords(parent),
+        recent: storyRecent(city, parent),
         actor: role ? { object: briefOf(role, city), touch: plan.touch } : null,
         themes: themeNames(city),
         names: names.map((n) => `${n.name} (${n.gender === 'female' ? 'ж' : 'м'})`),
@@ -536,4 +539,13 @@ export function liveThreads(city: City): number {
     else if (f.origin === 'complication') keys.add(f.id);
   }
   return keys.size;
+}
+
+/** Последние записи истории родителя (без строк наказа): осложнение начинается там, где она остановилась. */
+function storyRecent(city: City, parent: Front): string[] {
+  const ids = storyFrontIds(city, parent.id);
+  return city.chronicle
+    .filter((e) => e.source !== 'steward' && e.frontId != null && ids.has(e.frontId))
+    .slice(-3)
+    .map((e) => clipWords(e.text, 300));
 }

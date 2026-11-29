@@ -37,6 +37,8 @@ export interface CostumeInput {
   /** Имена для новых людей: «Айра (ж)». */
   names: string[];
   needsNew: boolean;
+  /** Последние записи истории, из которой событие родилось: что уже случилось и где что теперь. */
+  recent?: readonly string[];
 }
 
 export interface Costume {
@@ -59,9 +61,10 @@ export const costumer: StructuredAgent<CostumeInput, CostumeRaw, Costume> = {
   description: 'Конкретное событие города по общему наброску.',
   schema: costumeSchema,
   system: () => composeSystem([], prompt, canon('setting'), block('Виды частей города (type)', typesBlock())),
-  user: ({ skeleton, shape, cause, actor, themes, names, needsNew }) =>
+  user: ({ skeleton, shape, cause, actor, themes, names, needsNew, recent }) =>
     join(
       `Набросок: ${skeleton}`,
+      recent?.length ? `Что уже случилось, по порядку:\n${recent.map((r) => `- ${r}`).join('\n')}` : null,
       `Род события: ${SHAPE_WORDS[shape]}`,
       `Причина: ${cause}`,
       actor ? `Участник: ${briefLine(actor.object)}\nКак причина его касается: ${actor.touch}` : 'Участник: само место работ и те, кто на нём трудится',
