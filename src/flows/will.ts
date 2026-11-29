@@ -735,7 +735,7 @@ function leftBehind(city: City, officer: Officer, front: Front, day: number): st
     .at(-1);
   const old = prev ? findFront(city, prev.frontId) : null;
   if (!old || old.status !== 'active' || leadOf(city, old.id)) return '';
-  return `Это другое дело. Прежнее дело «${frontGist(old)}» по-прежнему стоит без ведущего.`;
+  return `Прежней ${officer.gender === 'female' ? 'её' : 'его'} заботой («${frontGist(old)}») теперь никто не занят.`;
 }
 
 // ───────────────────────────── атомарное дело ─────────────────────────────
@@ -883,7 +883,7 @@ export function withdraw(deps: FlowDeps, city: City, office: Office, day: number
     closeAssignment(city, assignment, day);
   }
   refreshAllFronts(deps, city, day);
-  const left = front && front.status === 'active' ? ` Дело «${frontGist(front)}» осталось без ведущего и стоит.` : front ? ` Задание «${frontGist(front)}» брошено.` : '';
+  const left = front && front.status === 'active' ? ` Тем, что ${officer.gender === 'female' ? 'она' : 'он'} делал («${frontGist(front)}»), теперь никто не занят, работа там стоит.` : front ? ` Задание «${frontGist(front)}» брошено.` : '';
   // Снятый с малого дела возвращается к большому, от которого отвлекался.
   const back = assignmentOf(city, officer);
   const backFront = back ? findFront(city, back.frontId) : null;
