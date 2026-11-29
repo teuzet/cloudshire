@@ -239,7 +239,9 @@ async function onMilestone(deps: FlowDeps, city: City, front: Front, day: number
     day,
     kind: paused ? 'act' : 'beat',
     officer: lead.officer,
-    announce: true,
+    // Шаг своего дела покровитель видит в ответах жреца; весть о нём нужна, когда шаг что-то открыл
+    // или принёс осложнение. Иначе вести о ходе работ заслоняют события города.
+    announce: front.origin !== 'player' || beat.effect === 'reveal' || Boolean(trouble),
   });
   if (msg) out.push(msg);
 }
