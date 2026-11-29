@@ -187,7 +187,7 @@ test('посев: поиск, за который никто не взялся, 
 
 test('посев: тайна, чья история кончилась, ждёт новой истории; пока её касается живой фронт — нет', () => {
   const city = blankCity();
-  const worm = createObject(rules(), { id: 'worm', type: 'creature', name: 'Червь', description: 'Червь в соли.', hidden: true, day: 5 });
+  const worm = createObject(rules(), { id: 'worm', type: 'person', name: 'Червь', description: 'Червь в соли.', hidden: true, day: 5 });
   city.objects.push(worm);
   const front = createFront({ id: 'f', form: 'find', origin: 'story', title: 'f', description: 'f', capacity: 4, milestones: 1, risk: 'safe', footprint: [], day: 5 });
   front.refs = ['worm'];
