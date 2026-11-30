@@ -21,7 +21,7 @@ agents:
   onboarding-guide:
     maxOutputTokens: 2000
   city-genesis:
-    model: anthropic:claude-sonnet-4-6
+    model: anthropic:claude-sonnet-5-5
     maxOutputTokens: 12000
   officer-nature:
     maxOutputTokens: 1500
