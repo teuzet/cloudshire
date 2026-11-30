@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { bareTime, dayClockAt, dayClockFromLocal, isNight, localMinute, nextBoundary, parseLocalTime } from '../../src/core/world/night.js';
+import { bareTime, dayClockAt, dayClockFromLocal, isNight, localMinute, nextBoundary, parseLocalTime, workDaysLeft } from '../../src/core/world/night.js';
 import { realRules } from '../helpers/fixtures.js';
 
 const r = realRules();
@@ -54,4 +54,17 @@ test('час внутри реплики: ровно одно время ЧЧ:М
   expect(timeIn('Встреча в 9:05, потом решим')).toEqual({ hour: 9, minute: 5 });
   expect(timeIn('с 10:00 до 12:00')).toBeNull();
   expect(timeIn('построй три башни')).toBeNull();
+});
+
+test('срок работы учитывает ночи впереди: вечерний приказ идёт дольше, чем по нынешнему ходу', () => {
+  const f = r.time.night.clockFactor;
+  // 21:00, работы на 100 дней дневного хода.
+  const evening = { dayClock: dayClockFromLocal(0, 21, 0), night: false };
+  const days = workDaysLeft(r, evening, { capacity: 100, ratePerDay: 1 }, 0, 0)!;
+  expect(days).toBeGreaterThan(100);
+  // Ночью нынешний ход уже замедлен, но утро впереди: срок короче, чем по ночному ходу.
+  const night = { dayClock: dayClockFromLocal(0, 7, 0), night: true };
+  expect(workDaysLeft(r, night, { capacity: 10, ratePerDay: f }, 0, 0)!).toBeLessThan(10 / f);
+  // Без часов игрока — по нынешнему ходу.
+  expect(workDaysLeft(r, { dayClock: null, night: false }, { capacity: 10, ratePerDay: 1 }, 4, 0)).toBe(6);
 });

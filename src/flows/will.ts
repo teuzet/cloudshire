@@ -16,7 +16,8 @@ import { emptyStatMap } from '../core/rules.js';
 import { realWaitLabel, spanBand, DAYS_PER_MONTH } from '../core/time.js';
 import { assignmentOf, canDetour, closeAssignment, createAssignment, detour, leadOf, officerOf } from '../core/world/assignments.js';
 import type { Change } from '../core/world/changes.js';
-import { activeFronts, childFronts, closeFront, createFront, daysLeft, deadlineOf, findFront, frontGist, occupyFootprint, withOuter } from '../core/world/fronts.js';
+import { activeFronts, childFronts, closeFront, createFront, daysLeft, deadlineOf, findFront, frontGist, occupyFootprint, progressAt, withOuter } from '../core/world/fronts.js';
+import { workDaysLeft } from '../core/world/night.js';
 import { moveSaving, withNested } from '../core/world/patch.js';
 import { hiddenAbout, prizeFronts, prizeOf, type HiddenAbout } from '../core/world/hidden.js';
 import { carriedWork, frontsOn, linkLines, resultName } from '../core/world/links.js';
@@ -96,7 +97,8 @@ function detourWords(deps: FlowDeps, city: City, officer: Officer): string {
 
 /** Сколько ждать: словами и в реальном времени. */
 function waitWords(deps: FlowDeps, city: City, front: Front, day: number): string {
-  const left = daysLeft(front, day);
+  // Ночи игрока впереди замедляют работу: срок считается с ними, а не по нынешнему ходу.
+  const left = front.capacity > 0 ? workDaysLeft(deps.rules, city, front, progressAt(front, day), day) : daysLeft(front, day);
   if (left == null) return '';
   const work = `Работы: ${spanBand(left)} (${realWaitLabel(left, deps.rules)}).`;
   // Полосы грубые: «сезон» работы и «сезон» срока не скажут, успеет ли сановник. Это считает код.

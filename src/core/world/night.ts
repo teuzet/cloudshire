@@ -84,3 +84,28 @@ export function localTimeWords(t: { hour: number; minute: number }, priest?: { g
   if (priest) return `Запомнил${priest.gender === 'female' ? 'а' : ''}: у тебя сейчас ${hh}:${mm}. Ночью по твоему времени город живёт тише, а утром я расскажу, что было.`;
   return `Запомнил: у тебя сейчас ${hh}:${mm}. Ночью по твоему времени город живёт тише, а утром жрец расскажет, что было.`;
 }
+
+/**
+ * Сколько дней ещё идти работе, если ночи впереди замедляют её в clockFactor раз.
+ * `ratePerDay` — нынешний ход (ночью он уже замедлен). Пусто, когда работа стоит.
+ */
+export function workDaysLeft(
+  rules: Pick<Rules, 'time'>,
+  city: Pick<City, 'dayClock' | 'night'>,
+  front: { capacity: number; ratePerDay: number },
+  progress: number,
+  day: number,
+): number | null {
+  if (!(front.ratePerDay > 0)) return null;
+  const f = rules.time.night.clockFactor;
+  const base = front.ratePerDay / (city.night ? f : 1);
+  let left = front.capacity - progress;
+  if (left <= 0) return 0;
+  if (!city.dayClock) return Math.ceil(left / base);
+  const limit = DAYS_PER_YEAR * 20;
+  for (let d = 0; d < limit; d++) {
+    left -= base * (isNight(rules, city.dayClock, day + d) ? f : 1);
+    if (left <= 1e-9) return d + 1;
+  }
+  return limit;
+}
