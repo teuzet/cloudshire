@@ -171,6 +171,12 @@ describe('посев и генезис объектов', () => {
     // Лишние большие вещи снимаются кодом: остаётся по одной каждого рода, всего не больше четырёх.
     expect(keepArcs(['danger', 'danger', 'danger', 'mystery', 'promise', null, 'danger'])).toEqual(['danger', 'danger', null, 'mystery', 'promise', null, null]);
     expect(listProblem(list(ok.map((o, i) => (i === 3 ? { ...o, name: 'Таэн' } : o))), { rules: r, people: ['Таэн'] })).toMatch(/жреца и сановников/);
+    // Тайна за тайной: скрытое, связанное только со скрытым, которое связано с видимым, находится цепочкой.
+    const hide = (o: Record<string, unknown>, links: string[]) => ({ ...o, hidden: true, links });
+    const chain = [...ok.slice(0, -2), hide({ ...ok[n - 2]!, name: 'Святыня' }, ['Мастерская 0']), hide({ ...ok[n - 1]!, name: 'Ответ' }, ['Святыня'])];
+    expect(listProblem(list(chain), { rules: r })).toBeNull();
+    const sealed = [...ok.slice(0, -2), hide({ ...ok[n - 2]!, name: 'Святыня' }, ['Ответ']), hide({ ...ok[n - 1]!, name: 'Ответ' }, ['Святыня'])];
+    expect(listProblem(list(sealed), { rules: r })).toMatch(/скрытые объекты без связи с видимым: Святыня, Ответ/);
     // Добор: малый список, связи к уже существующим, большие вещи не нужны.
     const topup = list([{ name: 'Колокол', type: 'object', links: ['Мастерская 0'], parent: '', hidden: false, arc: 'none' }]);
     expect(listProblem(topup, { rules: r, mustCover: ['колокол'], existing: ['Мастерская 0'] })).toBeNull();

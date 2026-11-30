@@ -102,15 +102,19 @@ export function listProblem(raw: ObjectListRaw, input: Pick<ObjectListInput, 'ru
   }
   const orphans = raw.objects.filter((o) => !linked.has(norm(o.name))).map((o) => o.name);
   if (orphans.length) return `у этих объектов нет ни одной связи: ${orphans.join(', ')}`;
-  const visible = new Set([...raw.objects.filter((o) => !o.hidden).map((o) => norm(o.name)), ...existing]);
-  const sealed = raw.objects
-    .filter((o) => o.hidden)
-    .filter((o) => {
-      const mine = real(o);
-      const theirs = raw.objects.filter((x) => !x.hidden && x.links.map(norm).includes(norm(o.name)));
-      return !mine.some((x) => visible.has(x)) && !theirs.length;
-    })
-    .map((o) => o.name);
+  // Скрытое находят через видимое; цепочка тайн тоже годится: открыв одну, найдут и следующую.
+  const reach = new Set([...raw.objects.filter((o) => !o.hidden).map((o) => norm(o.name)), ...existing]);
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const o of raw.objects.filter((x) => x.hidden && !reach.has(norm(x.name)))) {
+      const touches = real(o).some((x) => reach.has(x)) || raw.objects.some((x) => reach.has(norm(x.name)) && x.links.map(norm).includes(norm(o.name)));
+      if (touches) {
+        reach.add(norm(o.name));
+        grew = true;
+      }
+    }
+  }
+  const sealed = raw.objects.filter((o) => o.hidden && !reach.has(norm(o.name))).map((o) => o.name);
   if (sealed.length) return `скрытые объекты без связи с видимым: ${sealed.join(', ')}`;
   if (!topup) {
     const arcs = raw.objects.map((o) => o.arc).filter((a) => a !== 'none');
