@@ -211,7 +211,7 @@ export async function runGenesis(deps: FlowDeps, ownerId: string, onProgress?: G
       taken: [portrait.priest.name],
     });
     const people = [portrait.priest.name, ...Object.values(officers).map((p) => p.name)];
-    const text = { rules: deps.rules, cityName: portrait.cityName, portrait: portrait.portrait, hidden: portrait.hidden, people };
+    const text = { rules: deps.rules, cityName: portrait.cityName, portrait: portrait.portrait, hidden: portrait.hidden, people, patron: seed.patronName };
     // 3–4. Объекты: список со связями, затем описания и вклад.
     await progress(2, 'расставляю места, людей и обычаи…');
     // Безымянные люди из списка получают имена из тех, что генезис держит под рукой.

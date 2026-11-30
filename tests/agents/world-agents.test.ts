@@ -171,6 +171,9 @@ describe('посев и генезис объектов', () => {
     // Лишние большие вещи снимаются кодом: остаётся по одной каждого рода, всего не больше четырёх.
     expect(keepArcs(['danger', 'danger', 'danger', 'mystery', 'promise', null, 'danger'])).toEqual(['danger', 'danger', null, 'mystery', 'promise', null, null]);
     expect(listProblem(list(ok.map((o, i) => (i === 3 ? { ...o, name: 'Таэн' } : o))), { rules: r, people: ['Таэн'] })).toMatch(/жреца и сановников/);
+    // Покровитель не человек в городе; его святыня — объект.
+    expect(listProblem(list(ok.map((o, i) => (i === 3 ? { ...o, name: 'Арель, тёплая Опара', type: 'person' } : o))), { rules: r, patron: 'Тёплая Опара' })).toMatch(/покровитель не человек/);
+    expect(listProblem(list(ok.map((o, i) => (i === 3 ? { ...o, name: 'Святыня Тёплой Опары', type: 'site' } : o))), { rules: r, patron: 'Тёплая Опара' })).toBeNull();
     // Тайна за тайной: скрытое, связанное только со скрытым, которое связано с видимым, находится цепочкой.
     const hide = (o: Record<string, unknown>, links: string[]) => ({ ...o, hidden: true, links });
     const chain = [...ok.slice(0, -2), hide({ ...ok[n - 2]!, name: 'Святыня' }, ['Мастерская 0']), hide({ ...ok[n - 1]!, name: 'Ответ' }, ['Святыня'])];

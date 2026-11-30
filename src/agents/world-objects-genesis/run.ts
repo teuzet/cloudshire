@@ -37,6 +37,8 @@ export interface ObjectListInput {
   existing?: readonly string[];
   /** Жрец и сановники: их заводят отдельно, объектов с их именами нет. */
   people?: readonly string[];
+  /** Имя покровителя: он не человек в мире, человека-объекта с его именем нет. */
+  patron?: string;
 }
 
 export interface ObjectDetailsInput {
@@ -70,7 +72,7 @@ function cityText(cityName: string, portrait: string, hidden: string, people?: r
 const norm = (s: string): string => s.trim().toLowerCase();
 
 /** Почему список не годится, или null. Экспорт для тестов. */
-export function listProblem(raw: ObjectListRaw, input: Pick<ObjectListInput, 'rules' | 'mustCover' | 'existing' | 'people'>): string | null {
+export function listProblem(raw: ObjectListRaw, input: Pick<ObjectListInput, 'rules' | 'mustCover' | 'existing' | 'people' | 'patron'>): string | null {
   const g = input.rules.fronts.genesisObjects;
   const topup = Boolean(input.mustCover?.length);
   const n = raw.objects.length;
@@ -89,6 +91,9 @@ export function listProblem(raw: ObjectListRaw, input: Pick<ObjectListInput, 'ru
   const people = (input.people ?? []).map(norm);
   const persons = raw.objects.filter((o) => people.some((p) => norm(o.name).split(/\s+/).includes(p))).map((o) => o.name);
   if (persons.length) return `верховного жреца и сановников заводят отдельно, уберите из списка: ${persons.join(', ')}`;
+  const patron = input.patron ? norm(input.patron) : '';
+  const god = patron ? raw.objects.filter((o) => o.type === 'person' && norm(o.name).includes(patron)).map((o) => o.name) : [];
+  if (god.length) return `покровитель не человек в городе: у него нет тела и места, уберите из списка: ${god.join(', ')}. Святыни, обряды и общины его почитателей остаются объектами`;
   const long = raw.objects.filter((o) => o.name.length > input.rules.fronts.objects.nameMax).map((o) => o.name);
   if (long.length) return `слишком длинные имена: ${long.join(', ')}`;
   // Связи к объектам, которых нет в списке, код просто отбрасывает: на них модель тратит попытки впустую.
