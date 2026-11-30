@@ -185,12 +185,15 @@ describe('посев и генезис объектов', () => {
     const llm = new FakeLlm().script(
       'world-objects-genesis',
       toolReply('submit_object_details', { objects: [row('Мастерская 0')] }),
-      toolReply('submit_object_details', { objects: plan.map((p) => row(p.name)) }),
+      toolReply('submit_object_details', { objects: plan.slice(1).map((p) => row(p.name)) }),
     );
     const out = await describeWorldObjects(deps(llm), { rules: r, cityName: 'Мерв', portrait: 'Город', hidden: 'Тайна', plan });
     expect(out).toHaveLength(plan.length);
     expect(out[0]).toMatchObject({ arc: 'mystery', links: ['Мастерская 1'], statProfile: { influence: 3 } });
     expect(out[2]?.hidden).toBe(true);
-    expect(JSON.stringify(llm.requests[1]?.messages)).toContain('нет описаний для');
+    // Описанное сохраняется; второй круг спрашивает только о недописанном.
+    const second = JSON.stringify(llm.requests[1]?.messages);
+    expect(second).toContain('Мастерская 1');
+    expect(second).not.toContain('Мастерская 0 (');
   });
 });

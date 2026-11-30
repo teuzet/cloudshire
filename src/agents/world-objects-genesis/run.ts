@@ -7,7 +7,7 @@ import type { Arc } from '../../core/city.js';
 import type { Impact, ObjectType, Rules, StatMap } from '../../core/rules.js';
 import { composeSystem, loadPrompt } from '../_shared/canon.js';
 import { bullets, section } from '../_shared/format.js';
-import { runStructured, type AgentDeps, type StructuredAgent } from '../_shared/runtime.js';
+import { AgentError, runStructured, type AgentDeps, type StructuredAgent } from '../_shared/runtime.js';
 import { isZeroProfile } from '../_shared/schemas.js';
 import { objectDetailsSchema, objectListSchema, type ObjectDetailsRaw, type ObjectListRaw } from './schema.js';
 
@@ -190,8 +190,8 @@ export const objectDetails: StructuredAgent<ObjectDetailsInput, ObjectDetailsRaw
   check: (raw, { rules, plan }) => {
     const want = new Set(plan.map((p) => norm(p.name)));
     const got = raw.objects.map((o) => norm(o.name));
-    const missing = plan.filter((p) => !got.includes(norm(p.name))).map((p) => p.name);
-    if (missing.length) return `нет описаний для: ${missing.join(', ')}`;
+    // Недописанные объекты не повод переделывать всё: их допросят следующим кругом.
+    if (!plan.some((p) => got.includes(norm(p.name)))) return 'нет описаний ни для одного объекта из списка';
     const extra = raw.objects.filter((o) => !want.has(norm(o.name))).map((o) => o.name);
     if (extra.length) return `таких объектов нет в списке: ${extra.join(', ')}`;
     const o = rules.fronts.objects;
@@ -199,16 +199,30 @@ export const objectDetails: StructuredAgent<ObjectDetailsInput, ObjectDetailsRaw
     return bad ? `объект «${bad.name}»: нулевой профиль или описание длиннее ${o.descriptionMax} знаков` : null;
   },
   finish: (raw, { plan }) =>
-    plan.map((p) => {
-      const d = raw.objects.find((o) => norm(o.name) === norm(p.name))!;
-      return { ...p, description: d.description, weight: d.weight, statProfile: d.stat_profile };
+    plan.flatMap((p) => {
+      const d = raw.objects.find((o) => norm(o.name) === norm(p.name));
+      return d ? [{ ...p, description: d.description, weight: d.weight, statProfile: d.stat_profile }] : [];
     }),
 };
+
+/** Сколько кругов допрашивать о недописанных объектах. */
+const DETAIL_ROUNDS = 4;
 
 export async function planWorldObjects(deps: AgentDeps, input: ObjectListInput): Promise<ObjectPlan[]> {
   return (await runStructured(deps, objectList, input)).value;
 }
 
+/**
+ * Описать все объекты списка. Модель на длинном списке нередко описывает только часть:
+ * описанное сохраняется, а о недописанном спрашивают отдельно, пока список не кончится.
+ */
 export async function describeWorldObjects(deps: AgentDeps, input: ObjectDetailsInput): Promise<GenesisObjectDraft[]> {
-  return (await runStructured(deps, objectDetails, input)).value;
+  const done = new Map<string, GenesisObjectDraft>();
+  let left = input.plan;
+  for (let round = 0; round < DETAIL_ROUNDS && left.length; round++) {
+    for (const d of (await runStructured(deps, objectDetails, { ...input, plan: left })).value) done.set(norm(d.name), d);
+    left = left.filter((p) => !done.has(norm(p.name)));
+  }
+  if (left.length) throw new AgentError('world-objects-genesis', `нет описаний для: ${left.map((p) => p.name).join(', ')}`);
+  return input.plan.map((p) => done.get(norm(p.name))!);
 }
