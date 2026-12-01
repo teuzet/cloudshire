@@ -1,0 +1,265 @@
+/**
+ * Что мини-аппка показывает о городе: только то, что знает игрок, словами, без чисел мира.
+ * Скрытое, ставки, ёмкости и риск сюда не попадают. Единственное число — мана: игрок
+ * тратит её сам и должен видеть остаток.
+ */
+
+import type { City, Front, WorldObject } from '../../core/city.js';
+import { manaShown } from '../../core/mana.js';
+import { officeDef } from '../../core/officers.js';
+import type { ObjectType, Rules } from '../../core/rules.js';
+import { gameDate, realWaitLabel, spanBand } from '../../core/time.js';
+import { activeAssignments, leadOf, officerOf } from '../../core/world/assignments.js';
+import { FORM_WORDS } from '../../core/world/changes.js';
+import { faithOf } from '../../core/world/faith.js';
+import { activeFronts, daysLeft, deadlineOf, frontGist, progressAt } from '../../core/world/fronts.js';
+import { localMinute, workDaysLeft } from '../../core/world/night.js';
+import { visibleObjects } from '../../core/world/objects.js';
+import { statEpithet } from '../../core/world/stats.js';
+
+export interface Span {
+  /** «недели», «сезон»: игровая полоса. */
+  game: string;
+  /** «~6 ч»: сколько ждать на самом деле. */
+  real: string;
+}
+
+export interface StoryView {
+  id: string;
+  title: string;
+  /** Что это за история: «угроза со сроком», «поиск», «удобный случай». */
+  kind: string;
+  description: string;
+  /** Кто ведёт: «Маршал Вендри». Нет — за историю никто не взялся. */
+  lead: { officer: string; order: string | null; holding: boolean } | null;
+  /** Где идёт дело: стадия словами. Нет — работа не меряется (никто не ведёт или нечего делать). */
+  stage: string | null;
+  work: Span | null;
+  deadline: Span | null;
+  /** Работы больше, чем времени до срока. */
+  late: boolean;
+  /** Видимые места и люди, которых история касается. */
+  touches: Array<{ id: string; name: string }>;
+  /** Последнее, что о ней записано в хронике. */
+  latest: { date: string; text: string } | null;
+}
+
+export interface PastStoryView {
+  id: string;
+  title: string;
+  date: string;
+  /** Чем кончилось: последняя запись хроники об этой истории. */
+  outcome: string | null;
+}
+
+export interface PlanView {
+  id: string;
+  title: string;
+  goal: string;
+  state: 'идёт' | 'ждёт слова';
+  steps: Array<{ title: string; state: 'done' | 'now' | 'next' }>;
+}
+
+export interface PersonView {
+  id: string | null;
+  role: string;
+  name: string;
+  about: string;
+  /** Чем ведает должность. */
+  charge?: string;
+  /** Чем занят сейчас. */
+  busy: string | null;
+}
+
+export interface PlaceView {
+  id: string;
+  name: string;
+  description: string;
+  /** Выбыл: сгорел, заброшен, недоступен. Причина словами. */
+  out: string | null;
+  /** Внутри чего находится. */
+  inside: string | null;
+  memory: Array<{ date: string; text: string }>;
+  /** Истории, которые сейчас его касаются. */
+  stories: string[];
+}
+
+export interface MiniappView {
+  city: {
+    name: string;
+    patron: string;
+    date: string;
+    /** Местное время игрока, если известно, и ночь ли у него. */
+    localTime: string | null;
+    night: boolean;
+    description: string;
+  };
+  mana: { name: string; value: number; max: number; about: string };
+  faith: { name: string; word: string; about: string };
+  stats: Array<{ id: string; name: string; word: string; hint: string; about: string }>;
+  stories: StoryView[];
+  plans: PlanView[];
+  /** Поручения на потом: кто возьмётся и при каком условии. */
+  later: Array<{ who: string; task: string; when: string | null }>;
+  /** Наказ жрецу: как поступать с бедой, на которую покровитель не ответил. */
+  steward: string | null;
+  priest: PersonView;
+  officers: PersonView[];
+  island: Array<{ group: string; items: PlaceView[] }>;
+  chronicle: Array<{ date: string; text: string }>;
+  past: PastStoryView[];
+}
+
+/** Группы острова для игрока: по смыслу, а не по типам кода. */
+const GROUPS: Array<{ group: string; types: ObjectType[] }> = [
+  { group: 'Места', types: ['district', 'settlement', 'site', 'landmark'] },
+  { group: 'Постройки', types: ['building', 'structure'] },
+  { group: 'Люди', types: ['person'] },
+  { group: 'Общины и гильдии', types: ['community', 'organization'] },
+  { group: 'Уклад и умения', types: ['practice', 'capability', 'policy'] },
+  { group: 'Вещи и запасы', types: ['object', 'resource'] },
+  { group: 'Угрозы и загадки', types: ['threat', 'mystery'] },
+];
+
+const POSTS = new Set(['priest']);
+
+const titleOf = (f: Pick<Front, 'title' | 'description'>): string => f.title || frontGist(f);
+
+function stageWords(front: Front, day: number): string | null {
+  if (front.capacity <= 0) return null;
+  const share = progressAt(front, day) / front.capacity;
+  if (share < 0.05) return 'только начато';
+  if (share < 0.4) return 'идёт';
+  if (share < 0.75) return 'перевалило за середину';
+  return 'близко к концу';
+}
+
+function span(rules: Rules, days: number): Span {
+  return { game: spanBand(days), real: realWaitLabel(days, rules) };
+}
+
+function kindOf(city: City, front: Front): string {
+  if (front.plus) return deadlineOf(city, front) != null ? 'удобный случай со сроком' : 'удобный случай';
+  return FORM_WORDS[front.form];
+}
+
+function latestAbout(city: City, frontId: string): { date: string; text: string } | null {
+  const entry = [...city.chronicle].reverse().find((c) => c.frontId === frontId);
+  return entry ? { date: gameDate(entry.day).label, text: entry.text } : null;
+}
+
+function storyView(rules: Rules, city: City, front: Front, day: number): StoryView {
+  const lead = leadOf(city, front.id);
+  const officer = lead ? officerOf(city, lead) : null;
+  const working = Boolean(lead && !lead.paused && !lead.hold);
+  const left = working && front.capacity > 0 ? workDaysLeft(rules, city, front, progressAt(front, day), day) : null;
+  const deadline = deadlineOf(city, front);
+  const toDeadline = deadline != null ? Math.max(0, deadline - day) : front.deadlineDay != null ? daysLeft(front, day) : null;
+  const visible = new Map(visibleObjects(city).map((o) => [o.id, o]));
+  const touchIds = [...new Set([...front.footprint.map((f) => f.objectId), ...front.refs, ...(front.livesOn ? [front.livesOn] : [])])];
+  return {
+    id: front.id,
+    title: front.title || frontGist(front),
+    kind: kindOf(city, front),
+    description: front.description,
+    lead: officer ? { officer: `${officer.title} ${officer.name}`, order: lead?.text || null, holding: Boolean(lead?.hold) } : null,
+    stage: working ? stageWords(front, day) : null,
+    work: left != null ? span(rules, left) : null,
+    deadline: toDeadline != null ? span(rules, toDeadline) : null,
+    late: left != null && toDeadline != null && left > toDeadline,
+    touches: touchIds.flatMap((id) => {
+      const o = visible.get(id);
+      return o ? [{ id: o.id, name: o.name }] : [];
+    }),
+    latest: latestAbout(city, front.id),
+  };
+}
+
+function placeView(city: City, o: WorldObject, names: Map<string, string>): PlaceView {
+  const stories = activeFronts(city)
+    .filter((f) => f.footprint.some((e) => e.objectId === o.id) || f.refs.includes(o.id) || f.livesOn === o.id)
+    .map(titleOf);
+  return {
+    id: o.id,
+    name: o.name,
+    description: o.description,
+    out: o.out ? o.out.cause : null,
+    inside: o.parentId ? (names.get(o.parentId) ?? null) : null,
+    memory: (o.log ?? []).map((l) => ({ date: gameDate(l.day).label, text: l.text })),
+    stories,
+  };
+}
+
+function stewardWords(city: City): string | null {
+  return city.steward?.text?.trim() || null;
+}
+
+export function miniappView(rules: Rules, city: City, day: number): MiniappView {
+  const assignments = activeAssignments(city);
+  const visible = visibleObjects(city);
+  const names = new Map(visible.map((o) => [o.id, o.name]));
+  const postIds = new Set([city.priest.objectId, ...city.officers.map((o) => o.objectId)].filter((x): x is string => Boolean(x)));
+  const minute = city.dayClock?.told ? localMinute(rules, city.dayClock, day) : null;
+  const faith = faithOf(city);
+
+  const officers: PersonView[] = city.officers.map((o) => {
+    const a = assignments.find((x) => x.id === o.assignmentId);
+    const front = a ? city.fronts.find((f) => f.id === a.frontId) : null;
+    return {
+      id: o.objectId ?? null,
+      role: o.title,
+      name: o.name,
+      about: o.nature,
+      charge: officeDef(rules, o.office).focus,
+      busy: front ? (a?.hold ? `сдерживает: ${titleOf(front)}` : titleOf(front)) : null,
+    };
+  });
+
+  return {
+    city: {
+      name: city.name,
+      patron: city.patronName,
+      date: gameDate(day).label,
+      localTime: minute == null ? null : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor(minute % 60)).padStart(2, '0')}`,
+      night: Boolean(city.night),
+      description: city.description,
+    },
+    mana: { name: rules.mana.name, value: manaShown(city), max: rules.mana.max, about: rules.mana.about },
+    faith: { name: rules.faith.name, word: statEpithet(rules, faith), about: rules.faith.about },
+    stats: rules.stats.map((def) => {
+      const v = city.stats[def.id];
+      const keys = Object.keys(def.scale).map(Number).sort((a, b) => a - b);
+      const key = keys.filter((k) => k <= v).pop();
+      return { id: def.id, name: def.name, word: statEpithet(rules, v), hint: key != null ? (def.scale[String(key)] ?? '') : '', about: def.about };
+    }),
+    stories: activeFronts(city).map((f) => storyView(rules, city, f, day)),
+    plans: city.projects
+      // Замысел из одного шага — это просто история: его видно в историях. Завершённое уходит в прошлое.
+      .filter((p) => p.status === 'waiting' || (p.status === 'running' && p.stages.length > 1))
+      .map((p) => ({
+        id: p.id,
+        title: p.title,
+        goal: p.goal,
+        state: p.status === 'running' ? 'идёт' : 'ждёт слова',
+        steps: p.stages.map((s, i) => ({ title: s.title, state: p.status === 'done' || i < p.stageIndex ? 'done' : i === p.stageIndex ? 'now' : 'next' })),
+      })),
+    later: (city.queue ?? []).map((q) => {
+      const officer = q.office ? city.officers.find((o) => o.office === q.office) : null;
+      return { who: officer ? `${officer.title} ${officer.name}` : 'кто первым освободится', task: q.task, when: q.condition?.text ?? null };
+    }),
+    steward: stewardWords(city),
+    priest: { id: city.priest.objectId ?? null, role: 'Верховный жрец', name: city.priest.name, about: city.priest.nature, busy: null },
+    officers,
+    island: GROUPS.map(({ group, types }) => ({
+      group,
+      items: visible
+        .filter((o) => types.includes(o.type) && !o.temporary && !postIds.has(o.id) && !POSTS.has(o.id))
+        .map((o) => placeView(city, o, names)),
+    })).filter((g) => g.items.length),
+    chronicle: [...city.chronicle].reverse().map((c) => ({ date: gameDate(c.day).label, text: c.text })),
+    past: city.fronts
+      .filter((f) => f.status !== 'active')
+      .sort((a, b) => (b.resolvedDay ?? 0) - (a.resolvedDay ?? 0))
+      .map((f) => ({ id: f.id, title: titleOf(f), date: gameDate(f.resolvedDay ?? f.createdDay).label, outcome: latestAbout(city, f.id)?.text ?? null })),
+  };
+}

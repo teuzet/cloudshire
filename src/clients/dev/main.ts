@@ -20,6 +20,7 @@ import { isPaused, pauseWorld, resumeWorld, skipWorldDays } from '../../flows/wo
 import { gameDate } from '../../core/time.js';
 import { buildApp, loadDotEnv, ROOT } from '../app.js';
 import { cityStatus } from '../views.js';
+import { miniappView } from '../miniapp/view.js';
 import { PAGE } from './page.js';
 
 async function readJson(req: http.IncomingMessage): Promise<Record<string, unknown>> {
@@ -67,6 +68,14 @@ async function main(): Promise<void> {
       const url = new URL(req.url ?? '/', 'http://localhost');
       const owner = url.searchParams.get('owner') ?? 'dev';
       if (req.method === 'GET' && url.pathname === '/') return send(res, 200, PAGE, 'text/html');
+
+      // Мини-аппка на живом городе dev-игрока: http://localhost:3000/miniapp?owner=dev
+      if (req.method === 'GET' && url.pathname === '/miniapp') return send(res, 200, fs.readFileSync(new URL('../miniapp/page.html', import.meta.url), 'utf8'), 'text/html');
+      if (req.method === 'GET' && url.pathname === '/api/view') {
+        const city = await deps.storage.getCityByOwner(owner);
+        if (!city) return send(res, 404, { error: 'города нет' });
+        return send(res, 200, miniappView(deps.rules, city, today(deps, await requireWorld(deps))));
+      }
 
       if (req.method === 'GET' && url.pathname === '/api/state') {
         const world = await requireWorld(deps);

@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Cloudshire</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<!--
+  Грейбокс мини-аппки: только структура и поведение, никакого дизайна.
+  Каждый блок помечен data-region: это имена частей интерфейса из docs/miniapp/README.md.
+  Данные приходят с /api/view (форма — MiniappView в src/clients/miniapp/view.ts).
+-->
+<style>
+  :root { --bg:#f2f2f2; --box:#fff; --ink:#222; --muted:#888; --line:#ccc; --fill:#ddd; --warn:#555; }
+  @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1b; --box:#262626; --ink:#e6e6e6; --muted:#8a8a8a; --line:#3d3d3d; --fill:#444; --warn:#bbb; } }
+  * { box-sizing: border-box; }
+  html, body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui, sans-serif; }
+  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+  header { padding:14px 16px 10px; background:var(--box); border-bottom:1px solid var(--line); }
+  header h1 { margin:0; font-size:20px; }
+  header .sub { color:var(--muted); font-size:13px; margin-top:2px; }
+  main { padding:12px 16px; display:flex; flex-direction:column; gap:12px; }
+  .box { background:var(--box); border:1px dashed var(--line); border-radius:8px; padding:12px; position:relative; }
+  .box[data-region]::before { content: attr(data-region); position:absolute; top:-8px; right:8px; font-size:10px; color:var(--muted); background:var(--bg); padding:0 4px; }
+  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:4px 0 8px; }
+  .row { display:flex; gap:8px; align-items:baseline; justify-content:space-between; }
+  .muted { color:var(--muted); font-size:13px; }
+  .chip { display:inline-block; font-size:11px; border:1px solid var(--line); border-radius:10px; padding:1px 8px; color:var(--muted); }
+  .warn { font-size:13px; color:var(--warn); font-weight:600; }
+  .bar { height:8px; background:var(--fill); border-radius:4px; overflow:hidden; margin-top:6px; }
+  .bar i { display:block; height:100%; background:var(--muted); }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
+  .tile { border:1px solid var(--line); border-radius:6px; padding:8px; }
+  .tile b { display:block; font-size:16px; }
+  .card { border:1px solid var(--line); border-radius:6px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
+  .list { display:flex; flex-direction:column; gap:8px; }
+  .steps { margin:6px 0 0; padding-left:18px; font-size:13px; }
+  .steps .done { color:var(--muted); text-decoration:line-through; }
+  .steps .now { font-weight:600; }
+  .entry { border-left:3px solid var(--fill); padding:2px 0 2px 10px; }
+  .entry .muted { margin-bottom:2px; }
+  a, .link { color:inherit; text-decoration:underline; cursor:pointer; }
+  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--box); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
+  nav button { flex:1; background:none; border:0; padding:10px 0 12px; font:inherit; font-size:12px; color:var(--muted); }
+  nav button.on { color:var(--ink); font-weight:700; }
+  nav button i { display:block; width:22px; height:22px; margin:0 auto 3px; border:1px solid currentColor; border-radius:4px; }
+  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.4); display:flex; align-items:flex-end; z-index:5; }
+  .sheet[hidden] { display:none; }
+  .sheet .panel { background:var(--bg); width:100%; max-height:85vh; overflow-y:auto; border-radius:12px 12px 0 0; padding:16px; display:flex; flex-direction:column; gap:12px; }
+  .sheet .close { align-self:flex-end; background:none; border:1px solid var(--line); border-radius:6px; padding:4px 10px; color:var(--ink); font:inherit; }
+  .cta { display:block; width:100%; padding:12px; border:1px solid var(--ink); border-radius:8px; background:var(--box); color:var(--ink); font:inherit; font-weight:600; }
+  details summary { cursor:pointer; }
+  .prose { white-space:pre-wrap; }
+</style>
+</head>
+<body>
+<header data-region="шапка">
+  <h1 id="name">…</h1>
+  <div class="sub" id="sub"></div>
+</header>
+<main id="screen"></main>
+<nav id="tabs">
+  <button data-tab="city" class="on"><i></i>Город</button>
+  <button data-tab="stories"><i></i>Истории</button>
+  <button data-tab="people"><i></i>Люди</button>
+  <button data-tab="island"><i></i>Остров</button>
+  <button data-tab="chronicle"><i></i>Летопись</button>
+</nav>
+<div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) { tg.ready(); tg.expand(); }
+const $ = (s) => document.querySelector(s);
+const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+let V = null;
+let tab = 'city';
+
+function box(region, title, inner) {
+  return `<section class="box" data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
+}
+function entry(e) { return `<div class="entry"><div class="muted">${esc(e.date)}</div><div>${esc(e.text)}</div></div>`; }
+function span(s) { return s ? `${esc(s.game)} <span class="muted">(${esc(s.real)})</span>` : ''; }
+
+function storyCard(s) {
+  const lead = s.lead ? `${esc(s.lead.officer)}${s.lead.holding ? ' — только сдерживает' : ''}` : '<span class="warn">никто не взялся</span>';
+  return `<div class="card" data-story="${esc(s.id)}">
+    <div class="row"><b>${esc(s.title)}</b><span class="chip">${esc(s.kind)}</span></div>
+    <div class="muted">${lead}${s.stage ? ` · ${esc(s.stage)}` : ''}</div>
+    ${s.work ? `<div class="muted">Работы: ${span(s.work)}</div>` : ''}
+    ${s.deadline ? `<div class="muted">До срока: ${span(s.deadline)}</div>` : ''}
+    ${s.late ? '<div class="warn">К сроку не успеть</div>' : ''}
+  </div>`;
+}
+function urgent(s) { return (s.lead ? 0 : 2) + (s.late ? 2 : 0) + (s.deadline ? 1 : 0); }
+
+const screens = {
+  city() {
+    const top = [...V.stories].sort((a, b) => urgent(b) - urgent(a)).slice(0, 3);
+    return [
+      box('сила', '', `<div class="row"><b>${esc(V.mana.name)}</b><span>${V.mana.value} из ${V.mana.max}</span></div>
+        <div class="bar"><i style="width:${Math.round((100 * V.mana.value) / V.mana.max)}%"></i></div>
+        <div class="row" style="margin-top:10px"><b>${esc(V.faith.name)}</b><span>${esc(V.faith.word)}</span></div>`),
+      box('статы', 'Город', `<div class="grid">${V.stats.map((s) => `<div class="tile" data-stat="${esc(s.id)}"><span class="muted">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="muted">${esc(s.hint)}</span></div>`).join('')}</div>`),
+      box('сейчас', 'Сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><p><span class="link" data-go="stories">Все истории (${V.stories.length})</span></p>` : '<span class="muted">В городе тихо.</span>'),
+      box('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 3).map(entry).join('')}</div><p><span class="link" data-go="chronicle">Вся летопись</span></p>`),
+      box('о городе', '', `<details><summary>О городе</summary><p class="prose">${esc(V.city.description)}</p></details>`),
+      `<button class="cta" id="talk">Сказать жрецу</button>`,
+    ].join('');
+  },
+  stories() {
+    const idle = V.stories.filter((s) => !s.lead);
+    const busy = V.stories.filter((s) => s.lead);
+    return [
+      idle.length ? box('без присмотра', 'Ждут твоего слова', `<div class="list">${idle.map(storyCard).join('')}</div>`) : '',
+      box('в работе', 'В работе', busy.length ? `<div class="list">${busy.map(storyCard).join('')}</div>` : '<span class="muted">Никто ничем не занят.</span>'),
+      V.plans.length ? box('замыслы', 'Замыслы', `<div class="list">${V.plans.map((p) => `<div class="card"><div class="row"><b>${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><div class="muted">${esc(p.goal)}</div><ol class="steps">${p.steps.map((s) => `<li class="${s.state}">${esc(s.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
+      V.later.length ? box('на потом', 'На потом', `<div class="list">${V.later.map((l) => `<div class="card"><div>${esc(l.task)}</div><div class="muted">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
+      box('наказ', 'Наказ жрецу', V.steward ? esc(V.steward) : '<span class="muted">Не дан: жрец ставит людей на беду сам и сообщает.</span>'),
+      V.past.length ? box('прошлое', 'Чем кончилось', `<details><summary>${V.past.length} историй</summary><div class="list" style="margin-top:8px">${V.past.map((p) => `<div class="entry"><div class="muted">${esc(p.date)} · ${esc(p.title)}</div><div>${esc(p.outcome ?? '')}</div></div>`).join('')}</div></details>`) : '',
+    ].join('');
+  },
+  people() {
+    const person = (p, i) => `<div class="card" data-person="${i}"><div class="row"><b>${esc(p.name)}</b><span class="chip">${esc(p.role)}</span></div><div class="muted">${p.busy ? esc(p.busy) : 'свободен'}</div></div>`;
+    const others = (V.island.find((g) => g.group === 'Люди') || { items: [] }).items;
+    return [
+      box('жрец', 'Жрец', person(V.priest, -1)),
+      box('сановники', 'Сановники', `<div class="list">${V.officers.map(person).join('')}</div>`),
+      others.length ? box('горожане', 'Ещё в городе', `<div class="list">${others.map((o) => `<div class="card" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`) : '',
+    ].join('');
+  },
+  island() {
+    return V.island.filter((g) => g.group !== 'Люди').map((g) => box('группа', g.group, `<div class="list">${g.items.map((o) => `<div class="card" data-place="${esc(o.id)}"><div class="row"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="chip">${o.stories.length} ист.</span>` : ''}</div>${o.inside ? `<div class="muted">в: ${esc(o.inside)}</div>` : ''}${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`)).join('');
+  },
+  chronicle() {
+    return box('летопись', 'Летопись', `<div class="list">${V.chronicle.map(entry).join('')}</div>`);
+  },
+};
+
+const sheets = {
+  story(id) {
+    const s = V.stories.find((x) => x.id === id);
+    return [
+      `<div><span class="chip">${esc(s.kind)}</span><h2 style="font-size:18px;text-transform:none;color:inherit">${esc(s.title)}</h2></div>`,
+      box('суть', '', `<p class="prose" style="margin:0">${esc(s.description)}</p>`),
+      box('кто ведёт', 'Кто ведёт', s.lead ? `${esc(s.lead.officer)}${s.lead.order ? `<p class="muted">«${esc(s.lead.order)}»</p>` : ''}${s.lead.holding ? '<p class="muted">Поставлен жрецом: только сдерживает до твоего слова.</p>' : ''}` : '<span class="warn">Никто не взялся</span>'),
+      (s.work || s.deadline) ? box('сроки', 'Сроки', `${s.stage ? `<div>${esc(s.stage)}</div>` : ''}${s.work ? `<div>Работы: ${span(s.work)}</div>` : ''}${s.deadline ? `<div>До срока: ${span(s.deadline)}</div>` : ''}${s.late ? '<div class="warn">К сроку не успеть</div>' : ''}`) : '',
+      s.touches.length ? box('касается', 'Касается', s.touches.map((t) => `<span class="link" data-place="${esc(t.id)}">${esc(t.name)}</span>`).join(', ')) : '',
+      s.latest ? box('последнее', 'Последнее', entry(s.latest)) : '',
+    ].join('');
+  },
+  place(id) {
+    const o = V.island.flatMap((g) => g.items).find((x) => x.id === id);
+    if (!o) return '<p class="muted">Этого больше нет.</p>';
+    return [
+      `<h2 style="font-size:18px;text-transform:none;color:inherit">${esc(o.name)}</h2>`,
+      o.out ? `<div class="warn">${esc(o.out)}</div>` : '',
+      box('описание', '', `${o.inside ? `<p class="muted">Находится в: ${esc(o.inside)}</p>` : ''}<p class="prose" style="margin:0">${esc(o.description)}</p>`),
+      o.stories.length ? box('истории', 'Сейчас здесь', o.stories.map(esc).join('<br>')) : '',
+      o.memory.length ? box('память', 'Что здесь было', `<div class="list">${o.memory.map(entry).join('')}</div>`) : '',
+    ].join('');
+  },
+  person(i) {
+    const p = i < 0 ? V.priest : V.officers[i];
+    return [
+      `<div><span class="chip">${esc(p.role)}</span><h2 style="font-size:18px;text-transform:none;color:inherit">${esc(p.name)}</h2></div>`,
+      box('характер', '', `<p class="prose" style="margin:0">${esc(p.about)}</p>`),
+      p.charge ? box('ведает', 'Ведает', esc(p.charge)) : '',
+      box('занят', 'Сейчас', p.busy ? esc(p.busy) : 'свободен'),
+    ].join('');
+  },
+  stat(id) {
+    const s = V.stats.find((x) => x.id === id);
+    return `<h2 style="font-size:18px;text-transform:none;color:inherit">${esc(s.name)}: ${esc(s.word)}</h2>${box('что значит', '', `<p>${esc(s.hint)}</p><p class="muted">${esc(s.about)}</p>`)}`;
+  },
+};
+
+function render() {
+  $('#name').textContent = V.city.name;
+  $('#sub').textContent = [V.city.date, V.city.localTime ? `у тебя ${V.city.localTime}` : '', V.city.night ? 'ночь' : '', `покровитель ${V.city.patron}`].filter(Boolean).join(' · ');
+  $('#screen').innerHTML = screens[tab]();
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+}
+function openSheet(kind, id) {
+  $('#sheetPanel').innerHTML = `<button class="close" data-close>закрыть</button>${sheets[kind](id)}`;
+  $('#sheet').hidden = false;
+}
+
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat],[data-close],#talk');
+  if (!t) { if (e.target.id === 'sheet') $('#sheet').hidden = true; return; }
+  if (t.dataset.tab || t.dataset.go) { tab = t.dataset.tab || t.dataset.go; $('#sheet').hidden = true; render(); window.scrollTo(0, 0); }
+  else if (t.dataset.story) openSheet('story', t.dataset.story);
+  else if (t.dataset.place) openSheet('place', t.dataset.place);
+  else if (t.dataset.person) openSheet('person', Number(t.dataset.person));
+  else if (t.dataset.stat) openSheet('stat', t.dataset.stat);
+  else if ('close' in t.dataset) $('#sheet').hidden = true;
+  else if (t.id === 'talk') { if (tg) tg.close(); else alert('В Telegram это закроет мини-аппку и вернёт в чат со жрецом.'); }
+});
+
+async function load() {
+  const qs = new URLSearchParams(location.search);
+  if (tg && tg.initData) qs.set('initData', tg.initData);
+  V = window.__VIEW__ || (await (await fetch(`/api/view?${qs}`)).json());
+  render();
+}
+load().catch((err) => { $('#screen').innerHTML = `<p class="muted">Не загрузилось: ${esc(err.message)}</p>`; });
+</script>
+</body>
+</html>
