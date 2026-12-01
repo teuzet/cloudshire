@@ -60,10 +60,10 @@
 </header>
 <main id="screen"></main>
 <nav id="tabs">
-  <button data-tab="city" class="on"><i></i>Город</button>
-  <button data-tab="stories"><i></i>Истории</button>
+  <button data-tab="city" class="on"><i></i>Обзор</button>
+  <button data-tab="stories"><i></i>Сейчас</button>
+  <button data-tab="island"><i></i>Город</button>
   <button data-tab="people"><i></i>Люди</button>
-  <button data-tab="island"><i></i>Остров</button>
   <button data-tab="chronicle"><i></i>Летопись</button>
 </nav>
 <div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
@@ -74,6 +74,7 @@ const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
 let V = null;
 let tab = 'city';
+let filter = '';
 
 function box(region, title, inner) {
   return `<section class="box" data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
@@ -100,11 +101,10 @@ const screens = {
       box('сила', '', `<div class="row"><b>${esc(V.mana.name)}</b><span>${V.mana.value} из ${V.mana.max}</span></div>
         <div class="bar"><i style="width:${Math.round((100 * V.mana.value) / V.mana.max)}%"></i></div>
         <div class="row" style="margin-top:10px"><b>${esc(V.faith.name)}</b><span>${esc(V.faith.word)}</span></div>`),
-      box('статы', 'Город', `<div class="grid">${V.stats.map((s) => `<div class="tile" data-stat="${esc(s.id)}"><span class="muted">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="muted">${esc(s.hint)}</span></div>`).join('')}</div>`),
-      box('сейчас', 'Сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><p><span class="link" data-go="stories">Все истории (${V.stories.length})</span></p>` : '<span class="muted">В городе тихо.</span>'),
+      box('статы', 'Состояние города', `<div class="grid">${V.stats.map((s) => `<div class="tile" data-stat="${esc(s.id)}"><span class="muted">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="muted">${esc(s.hint)}</span></div>`).join('')}</div>`),
+      box('важное', 'Важное сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><p><span class="link" data-go="stories">Всё, что происходит (${V.stories.length})</span></p>` : '<span class="muted">В городе тихо.</span>'),
       box('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 3).map(entry).join('')}</div><p><span class="link" data-go="chronicle">Вся летопись</span></p>`),
       box('о городе', '', `<details><summary>О городе</summary><p class="prose">${esc(V.city.description)}</p></details>`),
-      `<button class="cta" id="talk">Сказать жрецу</button>`,
     ].join('');
   },
   stories() {
@@ -116,7 +116,7 @@ const screens = {
       V.plans.length ? box('замыслы', 'Замыслы', `<div class="list">${V.plans.map((p) => `<div class="card"><div class="row"><b>${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><div class="muted">${esc(p.goal)}</div><ol class="steps">${p.steps.map((s) => `<li class="${s.state}">${esc(s.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
       V.later.length ? box('на потом', 'На потом', `<div class="list">${V.later.map((l) => `<div class="card"><div>${esc(l.task)}</div><div class="muted">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
       box('наказ', 'Наказ жрецу', V.steward ? esc(V.steward) : '<span class="muted">Не дан: жрец ставит людей на беду сам и сообщает.</span>'),
-      V.past.length ? box('прошлое', 'Чем кончилось', `<details><summary>${V.past.length} историй</summary><div class="list" style="margin-top:8px">${V.past.map((p) => `<div class="entry"><div class="muted">${esc(p.date)} · ${esc(p.title)}</div><div>${esc(p.outcome ?? '')}</div></div>`).join('')}</div></details>`) : '',
+      V.past.length ? box('прошлое', 'Чем кончилось', `<details><summary>Завершено: ${V.past.length}</summary><div class="list" style="margin-top:8px">${V.past.map((p) => `<div class="entry"><div class="muted">${esc(p.date)} · ${esc(p.title)}</div><div>${esc(p.outcome ?? '')}</div></div>`).join('')}</div></details>`) : '',
     ].join('');
   },
   people() {
@@ -129,7 +129,11 @@ const screens = {
     ].join('');
   },
   island() {
-    return V.island.filter((g) => g.group !== 'Люди').map((g) => box('группа', g.group, `<div class="list">${g.items.map((o) => `<div class="card" data-place="${esc(o.id)}"><div class="row"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="chip">${o.stories.length} ист.</span>` : ''}</div>${o.inside ? `<div class="muted">в: ${esc(o.inside)}</div>` : ''}${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`)).join('');
+    const q = filter.trim().toLowerCase();
+    const hit = (o) => !q || o.name.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
+    const groups = V.island.map((g) => ({ ...g, items: g.items.filter(hit) })).filter((g) => g.items.length);
+    return `<input id="filter" type="search" placeholder="Найти в городе" value="${esc(filter)}" style="width:100%;padding:10px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--box);color:var(--ink)">`
+      + (groups.length ? groups.map((g) => box('группа', g.group, `<div class="list">${g.items.map((o) => `<div class="card" data-place="${esc(o.id)}"><div class="row"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="chip">сейчас: ${o.stories.length}</span>` : ''}</div>${o.inside ? `<div class="muted">в: ${esc(o.inside)}</div>` : ''}${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`)).join('') : '<p class="muted">Ничего не нашлось.</p>');
   },
   chronicle() {
     return box('летопись', 'Летопись', `<div class="list">${V.chronicle.map(entry).join('')}</div>`);
@@ -185,8 +189,16 @@ function openSheet(kind, id) {
   $('#sheet').hidden = false;
 }
 
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'filter') return;
+  filter = e.target.value;
+  const at = e.target.selectionStart;
+  render();
+  const f = $('#filter'); f.focus(); f.setSelectionRange(at, at);
+});
+
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat],[data-close],#talk');
+  const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat],[data-close]');
   if (!t) { if (e.target.id === 'sheet') $('#sheet').hidden = true; return; }
   if (t.dataset.tab || t.dataset.go) { tab = t.dataset.tab || t.dataset.go; $('#sheet').hidden = true; render(); window.scrollTo(0, 0); }
   else if (t.dataset.story) openSheet('story', t.dataset.story);
@@ -194,7 +206,6 @@ document.addEventListener('click', (e) => {
   else if (t.dataset.person) openSheet('person', Number(t.dataset.person));
   else if (t.dataset.stat) openSheet('stat', t.dataset.stat);
   else if ('close' in t.dataset) $('#sheet').hidden = true;
-  else if (t.id === 'talk') { if (tg) tg.close(); else alert('В Telegram это закроет мини-аппку и вернёт в чат со жрецом.'); }
 });
 
 async function load() {
