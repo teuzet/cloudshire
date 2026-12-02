@@ -248,7 +248,7 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
       return { who: officer ? `${officer.title} ${officer.name}` : 'кто первым освободится', task: q.task, when: q.condition?.text ?? null };
     }),
     steward: stewardWords(city),
-    priest: { id: city.priest.objectId ?? null, role: 'Верховный жрец', name: city.priest.name, about: city.priest.nature, busy: null },
+    priest: { id: city.priest.objectId ?? null, role: city.priest.gender === 'female' ? 'Верховная жрица' : 'Верховный жрец', name: city.priest.name, about: city.priest.nature, busy: null },
     officers,
     island: GROUPS.map(({ group, types }) => ({
       group,

@@ -6,188 +6,349 @@
 <title>Cloudshire</title>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <!--
-  Грейбокс мини-аппки: только структура и поведение, никакого дизайна.
-  Каждый блок помечен data-region: это имена частей интерфейса из docs/miniapp/README.md.
+  Мини-аппка: летопись и карта города. Один файл без сборки.
+  Блоки помечены data-region — это имена частей из docs/miniapp/README.md.
   Данные приходят с /api/view (форма — MiniappView в src/clients/miniapp/view.ts).
+  Тема: своя палитра пергамента и ночного неба; светлая или тёмная берётся из Telegram.
 -->
 <style>
-  :root { --bg:#f2f2f2; --box:#fff; --ink:#222; --muted:#888; --line:#ccc; --fill:#ddd; --warn:#555; }
-  @media (prefers-color-scheme: dark) { :root { --bg:#1b1b1b; --box:#262626; --ink:#e6e6e6; --muted:#8a8a8a; --line:#3d3d3d; --fill:#444; --warn:#bbb; } }
-  * { box-sizing: border-box; }
-  html, body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.4 system-ui, sans-serif; }
-  body { padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
-  header { padding:14px 16px 10px; background:var(--box); border-bottom:1px solid var(--line); }
-  header h1 { margin:0; font-size:20px; }
-  header .sub { color:var(--muted); font-size:13px; margin-top:2px; }
-  main { padding:12px 16px; display:flex; flex-direction:column; gap:12px; }
-  .box { background:var(--box); border:1px dashed var(--line); border-radius:8px; padding:12px; position:relative; }
-  .box[data-region]::before { content: attr(data-region); position:absolute; top:-8px; right:8px; font-size:10px; color:var(--muted); background:var(--bg); padding:0 4px; }
-  h2 { font-size:13px; text-transform:uppercase; letter-spacing:.04em; color:var(--muted); margin:4px 0 8px; }
-  .row { display:flex; gap:8px; align-items:baseline; justify-content:space-between; }
+  :root {
+    --paper:#f4ead6; --paper2:#fbf5e8; --card:#fffaf0; --edge:#dcc9a3; --edge2:#c9b083;
+    --ink:#2c2118; --ink2:#5e4d3b; --muted:#8c7a63;
+    --sky1:#2b2f5e; --sky2:#5a5f9a; --sky3:#c9c3e6;
+    --mana1:#3e5bd6; --mana2:#8fb2ff; --gold:#c98a1d;
+    --search:#d9e1fb; --search-i:#33479b; --chance:#d8eccd; --chance-i:#2f6a24;
+    --threat:#f6d7d3; --threat-i:#9b2c21; --tension:#f6e6c4; --tension-i:#8a5a07;
+    --deed:#eadfcd; --deed-i:#5e4d3b; --clock:#e6dcf3; --clock-i:#5b3c8f;
+    --serif: "Cormorant Garamond", "PT Serif", Georgia, "Times New Roman", serif;
+    --sans: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --paper:#17151f; --paper2:#1d1a26; --card:#24202e; --edge:#3a3346; --edge2:#4d4459;
+    --ink:#efe6d6; --ink2:#cdbfa8; --muted:#968a7a;
+    --sky1:#0d0f24; --sky2:#26295a; --sky3:#5d5a8c;
+    --mana1:#4e6cf0; --mana2:#9cbcff; --gold:#e0a63c;
+    --search:#27305a; --search-i:#b9c6ff; --chance:#22382a; --chance-i:#a8d79a; --threat:#45211f; --threat-i:#f2a59b;
+    --tension:#3d3018; --tension-i:#f0c873; --deed:#332c25; --deed-i:#d8c7ae; --clock:#30264a; --clock-i:#cdb7f2;
+    color-scheme: dark;
+  }
+  * { box-sizing:border-box; min-width:0; }
+  html, body { margin:0; background:var(--paper); color:var(--ink); font:15px/1.45 var(--sans); -webkit-font-smoothing:antialiased; }
+  body { padding-bottom:calc(72px + env(safe-area-inset-bottom)); overflow-x:clip; }
+  button { font:inherit; color:inherit; }
+
+  /* шапка: ночное небо и остров */
+  header { position:relative; overflow:hidden; color:#fff; background:linear-gradient(170deg, var(--sky1), var(--sky2) 70%, var(--sky3)); padding:calc(18px + env(safe-area-inset-top)) 16px 18px; min-height:132px; }
+  header .sky { position:absolute; inset:0; width:100%; height:100%; }
+  header .titles { position:relative; max-width:62%; }
+  header h1 { margin:0; font:700 28px/1.05 var(--serif); letter-spacing:-.01em; text-shadow:0 1px 8px rgba(0,0,0,.35); }
+  header .sub { margin-top:6px; font-size:12.5px; opacity:.85; line-height:1.35; }
+  header .when { display:inline-flex; gap:6px; align-items:center; margin-top:8px; font-size:12px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:20px; padding:2px 10px; }
+
+  main { padding:14px 16px 8px; display:flex; flex-direction:column; gap:18px; }
+  section > h2 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font:700 21px/1.1 var(--serif); color:var(--ink); }
+  section > h2::after { content:""; flex:1; height:1px; background:linear-gradient(90deg, var(--edge2), transparent); }
+
+  .panel { background:var(--card); border:1px solid var(--edge); border-radius:12px; box-shadow:0 1px 0 var(--paper2) inset, 0 2px 6px rgba(80,55,20,.07); }
   .muted { color:var(--muted); font-size:13px; }
-  .chip { display:inline-block; font-size:11px; border:1px solid var(--line); border-radius:10px; padding:1px 8px; color:var(--muted); }
-  .warn { font-size:13px; color:var(--warn); font-weight:600; }
-  .bar { height:8px; background:var(--fill); border-radius:4px; overflow:hidden; margin-top:6px; }
-  .bar i { display:block; height:100%; background:var(--muted); }
-  .grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
-  .tile { border:1px solid var(--line); border-radius:6px; padding:8px; }
-  .tile b { display:block; font-size:16px; }
-  .card { border:1px solid var(--line); border-radius:6px; padding:10px; cursor:pointer; display:flex; flex-direction:column; gap:4px; }
-  .list { display:flex; flex-direction:column; gap:8px; }
-  .steps { margin:6px 0 0; padding-left:18px; font-size:13px; }
+  .list { display:flex; flex-direction:column; gap:10px; }
+
+  /* сила */
+  .power { display:grid; grid-template-columns:1fr auto; gap:14px; align-items:center; padding:12px 14px; }
+  .mana { display:grid; grid-template-columns:30px 1fr; gap:10px; align-items:center; }
+  .mana b { font:700 17px var(--serif); }
+  .bar { height:9px; border-radius:6px; background:var(--edge); overflow:hidden; margin-top:5px; }
+  .bar i { display:block; height:100%; border-radius:6px; background:linear-gradient(90deg, var(--mana1), var(--mana2)); box-shadow:0 0 8px var(--mana2); }
+  .faith { display:flex; align-items:center; gap:8px; padding-left:14px; border-left:1px solid var(--edge); font:600 15px var(--serif); white-space:nowrap; }
+  .faith span { color:var(--ink2); font-weight:400; }
+
+  /* статы */
+  .stats { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  .stat { padding:10px 12px 12px; cursor:pointer; display:flex; flex-direction:column; gap:3px; }
+  .stat .ic { width:30px; height:30px; color:var(--gold); }
+  .stat .nm { font-size:12.5px; color:var(--muted); }
+  .stat b { font:700 19px/1.1 var(--serif); }
+  .stat .hint { font-size:12.5px; color:var(--ink2); line-height:1.3; }
+
+  /* карточки происходящего */
+  .card { padding:12px 14px; cursor:pointer; display:flex; flex-direction:column; gap:6px; border-left:4px solid var(--k, var(--edge2)); }
+  .card:active, .stat:active, .place:active, .person:active { transform:scale(.99); }
+  .card h3 { margin:0; font:700 17px/1.2 var(--serif); }
+  .meta { display:flex; flex-wrap:wrap; gap:6px 8px; align-items:center; font-size:13px; color:var(--ink2); }
+  .chip { display:inline-block; font-size:12px; line-height:1; padding:4px 9px; border-radius:20px; background:var(--kb, var(--deed)); color:var(--k, var(--deed-i)); font-weight:600; white-space:nowrap; }
+  .nobody { color:var(--threat-i); font-weight:600; }
+  .time { display:flex; align-items:center; gap:6px; font-size:13px; color:var(--ink2); }
+  .time svg { width:14px; height:14px; flex:none; color:var(--muted); }
+  .late { display:inline-flex; align-items:center; gap:6px; font-size:12.5px; font-weight:700; color:var(--threat-i); background:var(--threat); border-radius:6px; padding:3px 8px; align-self:flex-start; }
+  .k-search { --k:var(--search-i); --kb:var(--search); }
+  .k-chance { --k:var(--chance-i); --kb:var(--chance); }
+  .k-threat { --k:var(--threat-i); --kb:var(--threat); }
+  .k-tension { --k:var(--tension-i); --kb:var(--tension); }
+  .k-deed { --k:var(--deed-i); --kb:var(--deed); }
+  .k-clock { --k:var(--clock-i); --kb:var(--clock); }
+  .more { display:block; text-align:center; padding:10px; color:var(--ink2); font-weight:600; font-size:14px; cursor:pointer; }
+
+  /* летопись */
+  .entry { padding:12px 14px 12px 16px; position:relative; }
+  .entry .date { font:italic 600 14px var(--serif); color:var(--gold); margin-bottom:4px; }
+  .entry p { margin:0; font-size:14.5px; line-height:1.5; }
+  .feed { position:relative; padding-left:16px; }
+  .feed::before { content:""; position:absolute; left:5px; top:6px; bottom:6px; width:2px; background:var(--edge); }
+  .feed .entry::before { content:""; position:absolute; left:-15px; top:18px; width:10px; height:10px; border-radius:50%; background:var(--paper); border:2px solid var(--gold); }
+
+  /* замыслы и прочее */
+  .steps { margin:4px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:4px; font-size:13.5px; }
+  .steps li { display:flex; gap:8px; align-items:center; }
+  .steps li::before { content:""; width:10px; height:10px; border-radius:50%; border:2px solid var(--edge2); flex:none; }
   .steps .done { color:var(--muted); text-decoration:line-through; }
-  .steps .now { font-weight:600; }
-  .entry { border-left:3px solid var(--fill); padding:2px 0 2px 10px; }
-  .entry .muted { margin-bottom:2px; }
-  a, .link { color:inherit; text-decoration:underline; cursor:pointer; }
-  nav { position:fixed; left:0; right:0; bottom:0; display:flex; background:var(--box); border-top:1px solid var(--line); padding-bottom:env(safe-area-inset-bottom); }
-  nav button { flex:1; background:none; border:0; padding:10px 0 12px; font:inherit; font-size:12px; color:var(--muted); }
-  nav button.on { color:var(--ink); font-weight:700; }
-  nav button i { display:block; width:22px; height:22px; margin:0 auto 3px; border:1px solid currentColor; border-radius:4px; }
-  .sheet { position:fixed; inset:0; background:rgba(0,0,0,.4); display:flex; align-items:flex-end; z-index:5; }
+  .steps .done::before { background:var(--edge2); }
+  .steps .now { font-weight:700; }
+  .steps .now::before { border-color:var(--gold); background:var(--gold); }
+  .note { padding:12px 14px; font-size:14px; }
+  details.panel summary { padding:12px 14px; cursor:pointer; font-weight:600; list-style:none; display:flex; justify-content:space-between; }
+  details.panel summary::after { content:"›"; transform:rotate(90deg); color:var(--muted); }
+  details.panel[open] summary::after { transform:rotate(-90deg); }
+  details.panel .list { padding:0 14px 14px; }
+  .prose { white-space:pre-wrap; font-size:14.5px; line-height:1.55; margin:0; }
+  .about { padding:0 14px 14px; }
+
+  /* город */
+  .search { display:flex; align-items:center; gap:8px; padding:0 12px; }
+  .search svg { width:18px; height:18px; color:var(--muted); flex:none; }
+  .search input { flex:1; border:0; background:none; padding:12px 0; font:16px var(--sans); color:var(--ink); outline:none; }
+  .places { display:grid; grid-template-columns:1fr; gap:8px; }
+  .place { padding:11px 14px; cursor:pointer; display:grid; grid-template-columns:1fr auto; gap:2px 10px; align-items:center; }
+  .place b { font:700 16px/1.2 var(--serif); }
+  .place .in { grid-column:1; font-size:12.5px; color:var(--muted); }
+  .place .out { grid-column:1; font-size:12.5px; color:var(--threat-i); }
+  .badge { grid-row:1 / span 2; grid-column:2; font-size:11.5px; font-weight:700; color:var(--gold); border:1px solid var(--gold); border-radius:20px; padding:2px 8px; white-space:nowrap; }
+
+  /* люди */
+  .person { padding:12px 14px; cursor:pointer; display:grid; grid-template-columns:48px 1fr; gap:12px; align-items:center; }
+  .ava { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font:700 20px var(--serif); color:#fff; background:linear-gradient(150deg, var(--sky2), var(--sky1)); border:2px solid var(--gold); }
+  .person .role { font-size:12px; color:var(--muted); text-transform:none; }
+  .person b { font:700 17px/1.15 var(--serif); display:block; }
+  .person .busy { font-size:13px; color:var(--ink2); margin-top:2px; }
+  .free { color:var(--chance-i); }
+
+  /* нижние вкладки */
+  nav { position:fixed; left:0; right:0; bottom:0; z-index:4; display:flex; background:var(--paper2); border-top:1px solid var(--edge); padding:6px 6px calc(6px + env(safe-area-inset-bottom)); }
+  nav button { flex:1; background:none; border:0; padding:6px 0 4px; font-size:11.5px; color:var(--muted); display:flex; flex-direction:column; align-items:center; gap:3px; border-radius:10px; }
+  nav svg { width:22px; height:22px; }
+  nav button.on { color:var(--ink); font-weight:700; background:var(--edge); }
+
+  /* шторка */
+  .sheet { position:fixed; inset:0; z-index:6; background:rgba(20,14,30,.45); display:flex; align-items:flex-end; }
   .sheet[hidden] { display:none; }
-  .sheet .panel { background:var(--bg); width:100%; max-height:85vh; overflow-y:auto; border-radius:12px 12px 0 0; padding:16px; display:flex; flex-direction:column; gap:12px; }
-  .sheet .close { align-self:flex-end; background:none; border:1px solid var(--line); border-radius:6px; padding:4px 10px; color:var(--ink); font:inherit; }
-  .cta { display:block; width:100%; padding:12px; border:1px solid var(--ink); border-radius:8px; background:var(--box); color:var(--ink); font:inherit; font-weight:600; }
-  details summary { cursor:pointer; }
-  .prose { white-space:pre-wrap; }
+  .sheet .body { width:100%; max-height:88vh; overflow-y:auto; background:var(--paper); border-radius:18px 18px 0 0; padding:8px 16px calc(20px + env(safe-area-inset-bottom)); display:flex; flex-direction:column; gap:14px; animation:up .22s ease-out; }
+  @keyframes up { from { transform:translateY(30px); opacity:.4; } }
+  @media (prefers-reduced-motion: reduce) { .sheet .body { animation:none; } }
+  .grip { width:40px; height:5px; border-radius:3px; background:var(--edge2); margin:4px auto 0; }
+  .sheet h2.title { margin:0; font:700 24px/1.1 var(--serif); }
+  .sheet h4 { margin:0 0 6px; font:700 15px var(--serif); color:var(--ink2); }
+  .sheet .block { padding:12px 14px; }
+  .link { color:var(--search-i); text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+  .empty { padding:18px; text-align:center; color:var(--muted); font:italic 16px var(--serif); }
 </style>
 </head>
 <body>
 <header data-region="шапка">
-  <h1 id="name">…</h1>
-  <div class="sub" id="sub"></div>
+  <svg class="sky" id="sky" aria-hidden="true"></svg>
+  <div class="titles">
+    <h1 id="name">…</h1>
+    <div class="sub" id="sub"></div>
+    <div class="when" id="when" hidden></div>
+  </div>
 </header>
 <main id="screen"></main>
 <nav id="tabs">
-  <button data-tab="city" class="on"><i></i>Обзор</button>
-  <button data-tab="stories"><i></i>Сейчас</button>
-  <button data-tab="island"><i></i>Город</button>
-  <button data-tab="people"><i></i>Люди</button>
-  <button data-tab="chronicle"><i></i>Летопись</button>
+  <button data-tab="city" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>Обзор</button>
+  <button data-tab="stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 4 6 5.5 6 10a6 6 0 01-12 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Сейчас</button>
+  <button data-tab="island"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M5 20v-8l3-2 3 2v8M13 20V8l3-4 3 4v12M8 14h0M16 11h0"/></svg>Город</button>
+  <button data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14.5 14.6c3.4-.6 6.5 1.4 6.5 5.4"/></svg>Люди</button>
+  <button data-tab="chronicle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14"/></svg>Летопись</button>
 </nav>
-<div class="sheet" id="sheet" hidden><div class="panel" id="sheetPanel"></div></div>
+<div class="sheet" id="sheet" hidden><div class="body" id="sheetBody"></div></div>
 <script>
+{
 const tg = window.Telegram && window.Telegram.WebApp;
-if (tg) { tg.ready(); tg.expand(); }
+const root = document.documentElement;
+const dark = () => (tg && tg.colorScheme) ? tg.colorScheme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+if (!root.dataset.theme) root.dataset.theme = dark() ? 'dark' : 'light';
+if (tg) {
+  tg.ready(); tg.expand();
+  tg.onEvent('themeChanged', () => { root.dataset.theme = dark() ? 'dark' : 'light'; });
+}
 const $ = (s) => document.querySelector(s);
-const esc = (t) => String(t ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' })[c]);
+const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 let V = null;
 let tab = 'city';
 let filter = '';
 
-function box(region, title, inner) {
-  return `<section class="box" data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
+const KIND = { 'поиск':'search', 'удобный случай':'chance', 'удобный случай со сроком':'chance', 'угроза со сроком':'threat', 'растущее напряжение':'tension', 'дело':'deed', 'отложенная перемена':'clock' };
+const kindClass = (k) => `k-${KIND[k] || 'deed'}`;
+const ICON = {
+  hourglass: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M6 3h12M6 21h12M7 3c0 5 10 6 10 9s-10 4-10 9M17 3c0 5-10 6-10 9s10 4 10 9"/></svg>',
+  hammer: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4l6 6-3 3-6-6zM11 7l-8 8 3 3 8-8"/></svg>',
+  search: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>',
+  prosperity: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 29V9M16 13c-3-1-5-4-5-7 3 1 5 3 5 7zM16 13c3-1 5-4 5-7-3 1-5 3-5 7zM16 19c-3-1-5-4-5-7 3 1 5 3 5 7zM16 19c3-1 5-4 5-7-3 1-5 3-5 7zM16 25c-3-1-5-4-5-7 3 1 5 3 5 7zM16 25c3-1 5-4 5-7-3 1-5 3-5 7z"/></svg>',
+  security: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M16 3l11 4v8c0 7-5 12-11 14C10 27 5 22 5 15V7z"/><path d="M11 20v-6h2v2h2v-2h2v2h2v-2h2v6"/></svg>',
+  knowledge: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M5 7h9a3 3 0 013 3v17a2.5 2.5 0 00-2.5-2.5H5zM27 7h-9a3 3 0 00-3 3v17a2.5 2.5 0 012.5-2.5H27z"/></svg>',
+  influence: '<svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M8 29V3M8 5h17l-4 6 4 6H8"/></svg>',
+  mana: '<svg viewBox="0 0 32 32"><defs><radialGradient id="mg" cx="50%" cy="65%" r="60%"><stop offset="0" stop-color="#fff"/><stop offset=".45" stop-color="var(--mana2)"/><stop offset="1" stop-color="var(--mana1)"/></radialGradient></defs><path fill="url(#mg)" d="M16 2c4 6 9 9 9 16a9 9 0 01-18 0c0-4 2-6 4-8 0 3 1.5 4.5 3 4.5C14 10 13 6 16 2z"/></svg>',
+  faith: '<svg viewBox="0 0 32 32" fill="none" stroke="var(--gold)" stroke-width="1.7"><circle cx="16" cy="16" r="5.5" fill="var(--gold)" fill-opacity=".25"/><path d="M16 2v6M16 24v6M2 16h6M24 16h6M6 6l4 4M22 22l4 4M26 6l-4 4M10 22l-4 4"/></svg>',
+};
+
+function sky() {
+  const s = $('#sky'), W = s.clientWidth, H = s.clientHeight;
+  let seed = 7, rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: 40 }, () => `<circle cx="${(rnd() * W).toFixed(1)}" cy="${(rnd() * H * 0.75).toFixed(1)}" r="${(rnd() * 1.1 + 0.3).toFixed(2)}" fill="#fff" opacity="${(rnd() * 0.6 + 0.3).toFixed(2)}"/>`).join('');
+  const night = V && V.city.night;
+  const x = W - 150, y = H - 70;
+  const cloud = (cx, cy, k, o) => `<g opacity="${o}" fill="#fff"><ellipse cx="${cx}" cy="${cy}" rx="${46 * k}" ry="${12 * k}"/><ellipse cx="${cx - 18 * k}" cy="${cy - 7 * k}" rx="${20 * k}" ry="${12 * k}"/><ellipse cx="${cx + 14 * k}" cy="${cy - 9 * k}" rx="${24 * k}" ry="${14 * k}"/></g>`;
+  s.innerHTML = `${night ? stars : ''}
+    ${night ? `<circle cx="${W - 34}" cy="30" r="12" fill="#fff6d8"/><circle cx="${W - 28}" cy="26" r="11" fill="var(--sky1)"/>` : `<circle cx="${W - 34}" cy="30" r="14" fill="#ffe7a3" opacity=".9"/>`}
+    ${cloud(x - 30, y + 54, 1.1, 0.18)}
+    <g transform="translate(${x},${y})">
+      <path d="M0 22 Q70 12 140 22 L118 34 Q96 60 72 74 Q60 52 44 44 Q22 38 0 22z" fill="#3a2f4a"/>
+      <path d="M0 22 Q70 12 140 22 L134 26 Q70 18 6 26z" fill="#6b7a4a"/>
+      <g fill="#e9dcc0" stroke="#3a2f4a" stroke-width="1">
+        <rect x="20" y="4" width="14" height="18"/><path d="M18 4l9-8 9 8z" fill="#8e4b3a"/>
+        <rect x="40" y="-2" width="12" height="24"/><path d="M38 -2l8-9 8 9z" fill="#8e4b3a"/>
+        <rect x="58" y="8" width="18" height="14"/><path d="M56 8l11-8 11 8z" fill="#8e4b3a"/>
+        <path d="M92 22l4-30h8l4 30z"/>
+      </g>
+      <g stroke="#e9dcc0" stroke-width="2.4" stroke-linecap="round"><path d="M100-12l-14-12M100-12l14-12M100-12l-14 12M100-12l14 12"/></g>
+      ${night ? '<g fill="#ffd46a"><rect x="25" y="12" width="3" height="4"/><rect x="44" y="8" width="3" height="4"/><rect x="64" y="14" width="3" height="4"/></g>' : ''}
+    </g>
+    ${cloud(x + 120, y + 40, 0.8, 0.25)}`;
 }
-function entry(e) { return `<div class="entry"><div class="muted">${esc(e.date)}</div><div>${esc(e.text)}</div></div>`; }
-function span(s) { return s ? `${esc(s.game)} <span class="muted">(${esc(s.real)})</span>` : ''; }
+
+function span(s) { return s ? `${esc(s.game)} <span class="muted">· ${esc(s.real)}</span>` : ''; }
 
 function storyCard(s) {
-  const lead = s.lead ? `${esc(s.lead.officer)}${s.lead.holding ? ' — только сдерживает' : ''}` : '<span class="warn">никто не взялся</span>';
-  return `<div class="card" data-story="${esc(s.id)}">
-    <div class="row"><b>${esc(s.title)}</b><span class="chip">${esc(s.kind)}</span></div>
-    <div class="muted">${lead}${s.stage ? ` · ${esc(s.stage)}` : ''}</div>
-    ${s.work ? `<div class="muted">Работы: ${span(s.work)}</div>` : ''}
-    ${s.deadline ? `<div class="muted">До срока: ${span(s.deadline)}</div>` : ''}
-    ${s.late ? '<div class="warn">К сроку не успеть</div>' : ''}
-  </div>`;
+  const lead = s.lead ? `${esc(s.lead.officer)}${s.lead.holding ? ' сдерживает' : ''}` : '<span class="nobody">никто не взялся</span>';
+  return `<article class="panel card ${kindClass(s.kind)}" data-story="${esc(s.id)}">
+    <h3>${esc(s.title)}</h3>
+    <div class="meta"><span class="chip">${esc(s.kind)}</span><span>${lead}${s.stage ? ` · ${esc(s.stage)}` : ''}</span></div>
+    ${s.work ? `<div class="time">${ICON.hammer}Работы: ${span(s.work)}</div>` : ''}
+    ${s.deadline ? `<div class="time">${ICON.hourglass}До срока: ${span(s.deadline)}</div>` : ''}
+    ${s.late ? `<div class="late">${ICON.hourglass.replace('<svg', '<svg width="13" height="13"')}К сроку не успеть</div>` : ''}
+  </article>`;
 }
-function urgent(s) { return (s.lead ? 0 : 2) + (s.late ? 2 : 0) + (s.deadline ? 1 : 0); }
+const urgent = (s) => (s.lead ? 0 : 2) + (s.late ? 2 : 0) + (s.deadline ? 1 : 0);
+const entry = (e) => `<div class="panel entry"><div class="date">${esc(e.date)}</div><p>${esc(e.text)}</p></div>`;
+const section = (region, title, inner) => `<section data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
+const initials = (name) => esc(String(name).trim().charAt(0).toUpperCase());
 
 const screens = {
   city() {
     const top = [...V.stories].sort((a, b) => urgent(b) - urgent(a)).slice(0, 3);
+    const pct = Math.round((100 * V.mana.value) / V.mana.max);
     return [
-      box('сила', '', `<div class="row"><b>${esc(V.mana.name)}</b><span>${V.mana.value} из ${V.mana.max}</span></div>
-        <div class="bar"><i style="width:${Math.round((100 * V.mana.value) / V.mana.max)}%"></i></div>
-        <div class="row" style="margin-top:10px"><b>${esc(V.faith.name)}</b><span>${esc(V.faith.word)}</span></div>`),
-      box('статы', 'Состояние города', `<div class="grid">${V.stats.map((s) => `<div class="tile" data-stat="${esc(s.id)}"><span class="muted">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="muted">${esc(s.hint)}</span></div>`).join('')}</div>`),
-      box('важное', 'Важное сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><p><span class="link" data-go="stories">Всё, что происходит (${V.stories.length})</span></p>` : '<span class="muted">В городе тихо.</span>'),
-      box('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 3).map(entry).join('')}</div><p><span class="link" data-go="chronicle">Вся летопись</span></p>`),
-      box('о городе', '', `<details><summary>О городе</summary><p class="prose">${esc(V.city.description)}</p></details>`),
+      section('сила', '', `<div class="panel power">
+        <div class="mana">${ICON.mana}<div><b>${esc(V.mana.name)}: ${V.mana.value} из ${V.mana.max}</b><div class="bar"><i style="width:${pct}%"></i></div></div></div>
+        <div class="faith"><span style="width:26px;height:26px;display:block">${ICON.faith}</span>${esc(V.faith.name)}: <span>${esc(V.faith.word)}</span></div>
+      </div>`),
+      section('статы', 'Состояние города', `<div class="stats">${V.stats.map((s) => `<div class="panel stat" data-stat="${esc(s.id)}"><span class="ic">${ICON[s.id] || ''}</span><span class="nm">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="hint">${esc(s.hint)}</span></div>`).join('')}</div>`),
+      section('важное', 'Важное сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><span class="more" data-go="stories">Всё, что происходит · ${V.stories.length}</span>` : '<div class="empty">В городе тихо.</div>'),
+      section('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 2).map(entry).join('')}</div><span class="more" data-go="chronicle">Вся летопись</span>`),
+      section('о городе', '', `<details class="panel"><summary>О городе</summary><div class="about"><p class="prose">${esc(V.city.description)}</p></div></details>`),
     ].join('');
   },
   stories() {
     const idle = V.stories.filter((s) => !s.lead);
     const busy = V.stories.filter((s) => s.lead);
     return [
-      idle.length ? box('без присмотра', 'Ждут твоего слова', `<div class="list">${idle.map(storyCard).join('')}</div>`) : '',
-      box('в работе', 'В работе', busy.length ? `<div class="list">${busy.map(storyCard).join('')}</div>` : '<span class="muted">Никто ничем не занят.</span>'),
-      V.plans.length ? box('замыслы', 'Замыслы', `<div class="list">${V.plans.map((p) => `<div class="card"><div class="row"><b>${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><div class="muted">${esc(p.goal)}</div><ol class="steps">${p.steps.map((s) => `<li class="${s.state}">${esc(s.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
-      V.later.length ? box('на потом', 'На потом', `<div class="list">${V.later.map((l) => `<div class="card"><div>${esc(l.task)}</div><div class="muted">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
-      box('наказ', 'Наказ жрецу', V.steward ? esc(V.steward) : '<span class="muted">Не дан: жрец ставит людей на беду сам и сообщает.</span>'),
-      V.past.length ? box('прошлое', 'Чем кончилось', `<details><summary>Завершено: ${V.past.length}</summary><div class="list" style="margin-top:8px">${V.past.map((p) => `<div class="entry"><div class="muted">${esc(p.date)} · ${esc(p.title)}</div><div>${esc(p.outcome ?? '')}</div></div>`).join('')}</div></details>`) : '',
-    ].join('');
-  },
-  people() {
-    const person = (p, i) => `<div class="card" data-person="${i}"><div class="row"><b>${esc(p.name)}</b><span class="chip">${esc(p.role)}</span></div><div class="muted">${p.busy ? esc(p.busy) : 'свободен'}</div></div>`;
-    const others = (V.island.find((g) => g.group === 'Люди') || { items: [] }).items;
-    return [
-      box('жрец', 'Жрец', person(V.priest, -1)),
-      box('сановники', 'Сановники', `<div class="list">${V.officers.map(person).join('')}</div>`),
-      others.length ? box('горожане', 'Ещё в городе', `<div class="list">${others.map((o) => `<div class="card" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`) : '',
+      idle.length ? section('без присмотра', 'Ждут твоего слова', `<div class="list">${idle.map(storyCard).join('')}</div>`) : '',
+      section('в работе', 'В работе', busy.length ? `<div class="list">${busy.map(storyCard).join('')}</div>` : '<div class="empty">Никто ничем не занят.</div>'),
+      V.plans.length ? section('замыслы', 'Замыслы', `<div class="list">${V.plans.map((p) => `<div class="panel note"><div class="meta" style="justify-content:space-between"><b style="font:700 17px var(--serif);color:var(--ink)">${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><ol class="steps">${p.steps.map((s) => `<li class="${s.state}">${esc(s.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
+      V.later.length ? section('на потом', 'На потом', `<div class="list">${V.later.map((l) => `<div class="panel note"><div>${esc(l.task)}</div><div class="muted" style="margin-top:4px">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
+      section('наказ', 'Наказ жрецу', `<div class="panel note">${V.steward ? esc(V.steward) : '<span class="muted">Не дан: жрец ставит людей на беду сам и сообщает.</span>'}</div>`),
+      V.past.length ? section('прошлое', '', `<details class="panel"><summary>Завершено: ${V.past.length}</summary><div class="list">${V.past.map((p) => `<div><div class="date" style="font:italic 600 13px var(--serif);color:var(--gold)">${esc(p.date)}</div><b style="font:700 15px var(--serif)">${esc(p.title)}</b><p class="muted" style="margin:4px 0 0">${esc(p.outcome ?? '')}</p></div>`).join('')}</div></details>`) : '',
     ].join('');
   },
   island() {
     const q = filter.trim().toLowerCase();
     const hit = (o) => !q || o.name.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
     const groups = V.island.map((g) => ({ ...g, items: g.items.filter(hit) })).filter((g) => g.items.length);
-    return `<input id="filter" type="search" placeholder="Найти в городе" value="${esc(filter)}" style="width:100%;padding:10px;font:inherit;font-size:16px;border:1px solid var(--line);border-radius:8px;background:var(--box);color:var(--ink)">`
-      + (groups.length ? groups.map((g) => box('группа', g.group, `<div class="list">${g.items.map((o) => `<div class="card" data-place="${esc(o.id)}"><div class="row"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="chip">сейчас: ${o.stories.length}</span>` : ''}</div>${o.inside ? `<div class="muted">в: ${esc(o.inside)}</div>` : ''}${o.out ? `<div class="warn">${esc(o.out)}</div>` : ''}</div>`).join('')}</div>`)).join('') : '<p class="muted">Ничего не нашлось.</p>');
+    return `<label class="panel search">${ICON.search}<input id="filter" type="search" placeholder="Найти в городе" value="${esc(filter)}" autocomplete="off"></label>`
+      + (groups.length ? groups.map((g) => section('группа', g.group, `<div class="places">${g.items.map((o) => `<div class="panel place" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="badge">сейчас: ${o.stories.length}</span>` : ''}${o.inside ? `<span class="in">в: ${esc(o.inside)}</span>` : ''}${o.out ? `<span class="out">${esc(o.out)}</span>` : ''}</div>`).join('')}</div>`)).join('') : '<div class="empty">Ничего не нашлось.</div>');
+  },
+  people() {
+    const person = (p, i) => `<div class="panel person" data-person="${i}"><div class="ava">${initials(p.name)}</div><div><div class="role">${esc(p.role)}</div><b>${esc(p.name)}</b>${i === -1 ? '' : `<div class="busy">${p.busy ? esc(p.busy) : '<span class="free">свободен</span>'}</div>`}</div></div>`;
+    const others = (V.island.find((g) => g.group === 'Люди') || { items: [] }).items;
+    return [
+      section('жрец', 'Жрец', person(V.priest, -1)),
+      section('сановники', 'Сановники', `<div class="list">${V.officers.map(person).join('')}</div>`),
+      others.length ? section('горожане', 'Ещё в городе', `<div class="places">${others.map((o) => `<div class="panel place" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.out ? `<span class="out">${esc(o.out)}</span>` : ''}</div>`).join('')}</div>`) : '',
+    ].join('');
   },
   chronicle() {
-    return box('летопись', 'Летопись', `<div class="list">${V.chronicle.map(entry).join('')}</div>`);
+    return section('летопись', 'Летопись', `<div class="list feed">${V.chronicle.map(entry).join('')}</div>`);
   },
 };
 
+const block = (title, inner) => `<div class="panel block">${title ? `<h4>${esc(title)}</h4>` : ''}${inner}</div>`;
 const sheets = {
   story(id) {
     const s = V.stories.find((x) => x.id === id);
     return [
-      `<div><span class="chip">${esc(s.kind)}</span><h2 style="font-size:18px;text-transform:none;color:inherit">${esc(s.title)}</h2></div>`,
-      box('суть', '', `<p class="prose" style="margin:0">${esc(s.description)}</p>`),
-      box('кто ведёт', 'Кто ведёт', s.lead ? `${esc(s.lead.officer)}${s.lead.order ? `<p class="muted">«${esc(s.lead.order)}»</p>` : ''}${s.lead.holding ? '<p class="muted">Поставлен жрецом: только сдерживает до твоего слова.</p>' : ''}` : '<span class="warn">Никто не взялся</span>'),
-      (s.work || s.deadline) ? box('сроки', 'Сроки', `${s.stage ? `<div>${esc(s.stage)}</div>` : ''}${s.work ? `<div>Работы: ${span(s.work)}</div>` : ''}${s.deadline ? `<div>До срока: ${span(s.deadline)}</div>` : ''}${s.late ? '<div class="warn">К сроку не успеть</div>' : ''}`) : '',
-      s.touches.length ? box('касается', 'Касается', s.touches.map((t) => `<span class="link" data-place="${esc(t.id)}">${esc(t.name)}</span>`).join(', ')) : '',
-      s.latest ? box('последнее', 'Последнее', entry(s.latest)) : '',
+      `<div class="${kindClass(s.kind)}"><span class="chip">${esc(s.kind)}</span><h2 class="title" style="margin-top:8px">${esc(s.title)}</h2></div>`,
+      block('', `<p class="prose">${esc(s.description)}</p>`),
+      block('Кто ведёт', s.lead ? `${esc(s.lead.officer)}${s.lead.order ? `<p class="prose" style="margin-top:6px;font-style:italic">«${esc(s.lead.order)}»</p>` : ''}${s.lead.holding ? '<p class="muted" style="margin:6px 0 0">Поставлен жрецом: только сдерживает до твоего слова.</p>' : ''}` : '<span class="nobody">Никто не взялся</span>'),
+      (s.work || s.deadline) ? block('Сроки', `<div class="list" style="gap:6px">${s.stage ? `<div>${esc(s.stage)}</div>` : ''}${s.work ? `<div class="time">${ICON.hammer}Работы: ${span(s.work)}</div>` : ''}${s.deadline ? `<div class="time">${ICON.hourglass}До срока: ${span(s.deadline)}</div>` : ''}${s.late ? '<div class="late">К сроку не успеть</div>' : ''}</div>`) : '',
+      s.touches.length ? block('Касается', s.touches.map((t) => `<span class="link" data-place="${esc(t.id)}">${esc(t.name)}</span>`).join(', ')) : '',
+      s.latest ? block('Последнее', `<div class="date" style="font:italic 600 14px var(--serif);color:var(--gold)">${esc(s.latest.date)}</div><p class="prose">${esc(s.latest.text)}</p>`) : '',
     ].join('');
   },
   place(id) {
     const o = V.island.flatMap((g) => g.items).find((x) => x.id === id);
-    if (!o) return '<p class="muted">Этого больше нет.</p>';
+    if (!o) return '<div class="empty">Этого больше нет.</div>';
     return [
-      `<h2 style="font-size:18px;text-transform:none;color:inherit">${esc(o.name)}</h2>`,
-      o.out ? `<div class="warn">${esc(o.out)}</div>` : '',
-      box('описание', '', `${o.inside ? `<p class="muted">Находится в: ${esc(o.inside)}</p>` : ''}<p class="prose" style="margin:0">${esc(o.description)}</p>`),
-      o.stories.length ? box('истории', 'Сейчас здесь', o.stories.map(esc).join('<br>')) : '',
-      o.memory.length ? box('память', 'Что здесь было', `<div class="list">${o.memory.map(entry).join('')}</div>`) : '',
+      `<div>${o.inside ? `<div class="muted">в: ${esc(o.inside)}</div>` : ''}<h2 class="title">${esc(o.name)}</h2>${o.out ? `<div class="late" style="margin-top:8px">${esc(o.out)}</div>` : ''}</div>`,
+      block('', `<p class="prose">${esc(o.description)}</p>`),
+      o.stories.length ? block('Сейчас здесь', o.stories.map(esc).join('<br>')) : '',
+      o.memory.length ? `<div><h4 style="margin:0 0 8px;font:700 15px var(--serif);color:var(--ink2)">Что здесь было</h4><div class="list feed">${o.memory.map(entry).join('')}</div></div>` : '',
     ].join('');
   },
   person(i) {
     const p = i < 0 ? V.priest : V.officers[i];
     return [
-      `<div><span class="chip">${esc(p.role)}</span><h2 style="font-size:18px;text-transform:none;color:inherit">${esc(p.name)}</h2></div>`,
-      box('характер', '', `<p class="prose" style="margin:0">${esc(p.about)}</p>`),
-      p.charge ? box('ведает', 'Ведает', esc(p.charge)) : '',
-      box('занят', 'Сейчас', p.busy ? esc(p.busy) : 'свободен'),
+      `<div class="person" style="padding:0"><div class="ava">${initials(p.name)}</div><div><div class="role">${esc(p.role)}</div><h2 class="title">${esc(p.name)}</h2></div></div>`,
+      block('', `<p class="prose">${esc(p.about)}</p>`),
+      p.charge ? block('Ведает', esc(p.charge)) : '',
+      i < 0 ? '' : block('Сейчас', p.busy ? esc(p.busy) : '<span class="free">свободен</span>'),
     ].join('');
   },
   stat(id) {
     const s = V.stats.find((x) => x.id === id);
-    return `<h2 style="font-size:18px;text-transform:none;color:inherit">${esc(s.name)}: ${esc(s.word)}</h2>${box('что значит', '', `<p>${esc(s.hint)}</p><p class="muted">${esc(s.about)}</p>`)}`;
+    return `<div><span class="stat" style="padding:0"><span class="ic">${ICON[s.id] || ''}</span></span><h2 class="title">${esc(s.name)}: ${esc(s.word)}</h2></div>${block('', `<p class="prose">${esc(s.hint)}</p><p class="muted" style="margin:8px 0 0">${esc(s.about)}</p>`)}`;
   },
 };
 
 function render() {
   $('#name').textContent = V.city.name;
-  $('#sub').textContent = [V.city.date, V.city.localTime ? `у тебя ${V.city.localTime}` : '', V.city.night ? 'ночь' : '', `покровитель ${V.city.patron}`].filter(Boolean).join(' · ');
+  $('#sub').textContent = `${V.city.date} · покровитель ${V.city.patron}`;
+  const when = [V.city.night ? 'ночь' : 'день', V.city.localTime ? `у тебя ${V.city.localTime}` : ''].filter(Boolean).join(' · ');
+  $('#when').hidden = false;
+  $('#when').textContent = when;
   $('#screen').innerHTML = screens[tab]();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  sky();
 }
 function openSheet(kind, id) {
-  $('#sheetPanel').innerHTML = `<button class="close" data-close>закрыть</button>${sheets[kind](id)}`;
+  $('#sheetBody').innerHTML = `<div class="grip"></div>${sheets[kind](id)}`;
   $('#sheet').hidden = false;
+  $('#sheetBody').scrollTop = 0;
+  if (tg && tg.BackButton) tg.BackButton.show();
 }
+function closeSheet() {
+  $('#sheet').hidden = true;
+  if (tg && tg.BackButton) tg.BackButton.hide();
+}
+if (tg && tg.BackButton) tg.BackButton.onClick(closeSheet);
 
 document.addEventListener('input', (e) => {
   if (e.target.id !== 'filter') return;
@@ -198,15 +359,15 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat],[data-close]');
-  if (!t) { if (e.target.id === 'sheet') $('#sheet').hidden = true; return; }
-  if (t.dataset.tab || t.dataset.go) { tab = t.dataset.tab || t.dataset.go; $('#sheet').hidden = true; render(); window.scrollTo(0, 0); }
+  const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat]');
+  if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
+  if (t.dataset.tab || t.dataset.go) { tab = t.dataset.tab || t.dataset.go; closeSheet(); render(); window.scrollTo(0, 0); }
   else if (t.dataset.story) openSheet('story', t.dataset.story);
   else if (t.dataset.place) openSheet('place', t.dataset.place);
   else if (t.dataset.person) openSheet('person', Number(t.dataset.person));
   else if (t.dataset.stat) openSheet('stat', t.dataset.stat);
-  else if ('close' in t.dataset) $('#sheet').hidden = true;
 });
+window.addEventListener('resize', () => V && sky());
 
 async function load() {
   const qs = new URLSearchParams(location.search);
@@ -214,7 +375,8 @@ async function load() {
   V = window.__VIEW__ || (await (await fetch(`/api/view?${qs}`)).json());
   render();
 }
-load().catch((err) => { $('#screen').innerHTML = `<p class="muted">Не загрузилось: ${esc(err.message)}</p>`; });
+load().catch((err) => { $('#screen').innerHTML = `<div class="empty">Не загрузилось: ${esc(err.message)}</div>`; });
+}
 </script>
 </body>
 </html>
