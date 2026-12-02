@@ -143,8 +143,17 @@ function kindOf(city: City, front: Front): string {
   return FORM_WORDS[front.form];
 }
 
+/**
+ * Летопись для игрока: события города. Записи наказа (кого жрец поставил, какое поручение взяли,
+ * какое условие погасло) — служебные строки для жреца и утренней сводки, а не летопись: кто что
+ * сдерживает, видно на карточках.
+ */
+function letopis(city: City) {
+  return city.chronicle.filter((c) => c.source !== 'steward');
+}
+
 function latestAbout(city: City, frontId: string): { date: string; text: string } | null {
-  const entry = [...city.chronicle].reverse().find((c) => c.frontId === frontId);
+  const entry = [...letopis(city)].reverse().find((c) => c.frontId === frontId);
   return entry ? { date: gameDate(entry.day).label, text: entry.text } : null;
 }
 
@@ -256,7 +265,7 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
         .filter((o) => types.includes(o.type) && !o.temporary && !postIds.has(o.id) && !POSTS.has(o.id))
         .map((o) => placeView(city, o, names)),
     })).filter((g) => g.items.length),
-    chronicle: [...city.chronicle].reverse().map((c) => ({ date: gameDate(c.day).label, text: c.text })),
+    chronicle: [...letopis(city)].reverse().map((c) => ({ date: gameDate(c.day).label, text: c.text })),
     past: city.fronts
       .filter((f) => f.status !== 'active')
       .sort((a, b) => (b.resolvedDay ?? 0) - (a.resolvedDay ?? 0))

@@ -38,3 +38,13 @@ describe('вид мини-аппки', () => {
     for (const field of ['capacity', 'progress', 'stake', 'risk', 'statEffect', 'ratePerDay', 'hidden']) expect(json).not.toContain(`"${field}"`);
   });
 });
+
+describe('летопись мини-аппки', () => {
+  it('служебные записи наказа в летопись не идут', () => {
+    const c = city();
+    c.chronicle.push({ id: 'chr_2', day: 3, text: 'Маршал по наказу встал сдерживать беду до слова покровителя.', source: 'steward', frontId: 'front_fire' });
+    const view = miniappView(rules(), c, 5);
+    expect(view.chronicle.map((e) => e.text)).toEqual(['У мельницы заметили дым.']);
+    expect(view.stories[0]?.latest?.text).toContain('дым');
+  });
+});
