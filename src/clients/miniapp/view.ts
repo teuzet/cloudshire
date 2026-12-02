@@ -16,6 +16,7 @@ import { activeFronts, daysLeft, deadlineOf, frontGist, progressAt } from '../..
 import { localMinute, workDaysLeft } from '../../core/world/night.js';
 import { visibleObjects } from '../../core/world/objects.js';
 import { statEpithet } from '../../core/world/stats.js';
+import { mapLayout } from '../../core/world/map.js';
 
 export interface Span {
   /** «недели», «сезон»: игровая полоса. */
@@ -118,6 +119,8 @@ export interface MiniappView {
   priest: PersonView;
   officers: PersonView[];
   island: Array<{ group: string; items: PlaceView[] }>;
+  /** Карта острова: точки в долях радиуса (центр 0,0, север вверху). Пусто — город ещё не размещён. */
+  map: Array<{ id: string; name: string; type: string; x: number; y: number; zone: string; busy: boolean; out: boolean }>;
   chronicle: Array<{ date: string; text: string }>;
   past: PastStoryView[];
 }
@@ -297,6 +300,12 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
         .filter((o) => types.includes(o.type) && !o.temporary && !postIds.has(o.id) && !POSTS.has(o.id))
         .map((o) => placeView(city, o, names)),
     })).filter((g) => g.items.length),
+    // Сам город — это круг улиц на карте, а не точка на нём.
+    map: mapLayout(city, visible.filter((o) => o.name !== city.name)).map((p) => {
+      const o = visible.find((x) => x.id === p.id)!;
+      const busy = activeFronts(city).some((f) => f.footprint.some((e) => e.objectId === o.id) || f.refs.includes(o.id) || f.livesOn === o.id);
+      return { ...p, name: o.name, type: o.type, busy, out: Boolean(o.out) };
+    }),
     chronicle: [...letopis(city)].reverse().map((c) => ({ date: gameDate(c.day).label, text: c.text })),
     past: city.fronts
       .filter((f) => f.status !== 'active')
