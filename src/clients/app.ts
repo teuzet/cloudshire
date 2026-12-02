@@ -17,6 +17,12 @@ import { FilePictureStore } from '../adapters/images/file.js';
 import { MongoPictureStore } from '../adapters/images/mongo.js';
 import { OpenAiPainter } from '../adapters/images/openai.js';
 import { FileStorage } from '../adapters/storage/file.js';
+import { OpsLlm } from '../adapters/ops/llm.js';
+import { MemoryOps } from '../adapters/ops/memory.js';
+import { MongoOps } from '../adapters/ops/mongo.js';
+import { OpsPainter } from '../adapters/ops/painter.js';
+import { parsePrices, type PriceTable } from '../adapters/ops/prices.js';
+import { currentScope, runScoped } from '../adapters/ops/scope.js';
 import { MongoStorage } from '../adapters/storage/mongo.js';
 import { parseAgentSettings, parsePictureSettings } from '../agents/_shared/settings.js';
 import { parseRules } from '../core/rules.js';
@@ -27,6 +33,7 @@ import { ensureWorld, type NamesFile } from '../flows/world.js';
 import type { Llm } from '../ports/llm.js';
 import type { PictureStore } from '../ports/images.js';
 import type { Notifier } from '../ports/notifier.js';
+import type { OpsLog, OpsStore } from '../ports/ops.js';
 import type { Storage } from '../ports/storage.js';
 
 export const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
@@ -56,6 +63,22 @@ export const consoleLog: FlowLog = {
   },
 };
 
+/** Предупреждения потоков: в консоль и в журнал эксплуатации с рамкой игрока. */
+export function opsFlowLog(ops: OpsLog): FlowLog {
+  return {
+    warn(event, data) {
+      consoleLog.warn(event, data);
+      // Сбой агента с запасным путём и сбой дня города — ошибки: их надо видеть в сводке.
+      const level = event.endsWith('_failed') ? 'error' : 'warn';
+      ops.event({ at: new Date().toISOString(), level, event, ...currentScope(), data });
+    },
+  };
+}
+
+export function loadPrices(): PriceTable {
+  return parsePrices(readYaml('config/prices.yaml'));
+}
+
 export function buildLlm(env: NodeJS.ProcessEnv): Llm {
   const providers: Record<string, Llm> = {};
   if (env.OPENAI_API_KEY) providers.openai = new OpenAiLlm({ apiKey: env.OPENAI_API_KEY, cacheKey: env.LLM_CACHE_KEY !== '0', explicitCache: env.LLM_CACHE_EXPLICIT !== '0', ...(env.LLM_PREFIX_FILE ? { prefixFile: env.LLM_PREFIX_FILE } : {}) });
@@ -69,26 +92,29 @@ export function buildLlm(env: NodeJS.ProcessEnv): Llm {
   return env.AGENT_LOG_DIR ? new LoggingLlm(router, path.resolve(env.AGENT_LOG_DIR)) : router;
 }
 
-async function buildStorage(env: NodeJS.ProcessEnv): Promise<{ storage: Storage; pictures: PictureStore; close: () => Promise<void> }> {
+export async function buildStorage(env: NodeJS.ProcessEnv): Promise<{ storage: Storage; pictures: PictureStore; ops: OpsStore; close: () => Promise<void> }> {
   if (env.MONGODB_URI) {
     const mongo = await MongoStorage.connect(env.MONGODB_URI, env.MONGODB_DB ?? 'cloudshire');
-    return { storage: mongo, pictures: new MongoPictureStore(mongo.database), close: () => mongo.close() };
+    const ops = await MongoOps.open(mongo.database);
+    return { storage: mongo, pictures: new MongoPictureStore(mongo.database), ops, close: async () => (await ops.flush(), await mongo.close()) };
   }
   const dir = path.resolve(env.DATA_DIR ?? path.join(ROOT, 'data'));
-  return { storage: new FileStorage(dir), pictures: new FilePictureStore(path.join(dir, 'pictures')), close: async () => undefined };
+  return { storage: new FileStorage(dir), pictures: new FilePictureStore(path.join(dir, 'pictures')), ops: new MemoryOps(path.join(dir, 'ops')), close: async () => undefined };
 }
 
 /** Картины рисует OpenAI. Нет ключа, нет раздела pictures или PICTURES=0 — город живёт без картин. */
-function buildPictures(env: NodeJS.ProcessEnv, store: PictureStore): FlowDeps['pictures'] {
+function buildPictures(env: NodeJS.ProcessEnv, store: PictureStore, ops: OpsLog, prices: PriceTable): FlowDeps['pictures'] {
   const settings = parsePictureSettings(readYaml('config/agents.yaml'));
   if (!settings || !env.OPENAI_API_KEY || env.PICTURES === '0') return undefined;
-  return { painter: new OpenAiPainter({ apiKey: env.OPENAI_API_KEY }), store, settings };
+  return { painter: new OpsPainter(new OpenAiPainter({ apiKey: env.OPENAI_API_KEY }), ops, prices), store, settings };
 }
 
 export interface App {
   deps: FlowDeps;
   /** Где лежат картины: клиенты отдают их мини-аппке, даже когда рисовать нечем. */
   pictures: PictureStore;
+  /** Журнал эксплуатации: вызовы с ценой, переписка, ошибки; настройки админа. */
+  ops: OpsStore;
   locks: CityLocks;
   close: () => Promise<void>;
 }
@@ -96,20 +122,22 @@ export interface App {
 export async function buildApp(env: NodeJS.ProcessEnv, notifier: Notifier, overrides: { llm?: Llm } = {}): Promise<App> {
   const rules = parseRules(readYaml('config/game.yaml'));
   const settings = parseAgentSettings(readYaml('config/agents.yaml'));
-  const { storage, pictures, close } = await buildStorage(env);
+  const { storage, pictures, ops, close } = await buildStorage(env);
+  const prices = loadPrices();
   const deps: FlowDeps = {
     rules,
-    agents: { llm: overrides.llm ?? buildLlm(env), settings },
+    agents: { llm: new OpsLlm(overrides.llm ?? buildLlm(env), ops, prices), settings },
     storage,
     clock: systemClock,
     random: systemRandom,
     notifier,
     scenarios: loadScenarios(),
-    log: consoleLog,
+    log: opsFlowLog(ops),
+    scoped: runScoped,
   };
   // Подменённая модель (тесты, кассеты) — и без настоящих картин.
-  const painting = overrides.llm ? undefined : buildPictures(env, pictures);
+  const painting = overrides.llm ? undefined : buildPictures(env, pictures, ops, prices);
   if (painting) deps.pictures = painting;
   await ensureWorld(deps, { names: readYaml('config/names.yaml') as NamesFile });
-  return { deps, pictures, locks: new CityLocks(), close };
+  return { deps, pictures, ops, locks: new CityLocks(), close };
 }

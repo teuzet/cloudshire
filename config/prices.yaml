@@ -1,0 +1,11 @@
+# Цены моделей для журнала эксплуатации (/ops, админка): доллары за миллион токенов.
+# Модель ищется по подстроке имени; не нашлась — default.
+# cacheWrite — множитель цены входа за токены, записанные в кэш.
+# Сверено 2026-12-02: Луна — по замерам 2026-11-18, Sonnet 5.5 — по прайсу Anthropic.
+default: { input: 0.20, cached: 0.02, output: 1.20, cacheWrite: 1.25 }
+models:
+  gpt-5.6-luna: { input: 0.20, cached: 0.02, output: 1.20, cacheWrite: 1.25 }
+  claude-sonnet-5-5: { input: 2.00, cached: 0.10, output: 10.00, cacheWrite: 1.25 }
+# Картины: доллары за одну (gpt-image medium 1536x1024 ≈ 5¢).
+pictures:
+  island: 0.05
