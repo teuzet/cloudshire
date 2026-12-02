@@ -32,6 +32,16 @@ async function main(): Promise<void> {
   const { deps, locks } = app;
   const busy = new Set<string>();
 
+  async function sendIsland(ownerId: string, chatId: number): Promise<void> {
+    try {
+      const key = (await deps.storage.getCityByOwner(ownerId))?.picture;
+      const picture = key ? await app.pictures.load(key) : null;
+      if (picture) await bot.sendPhoto(chatId, Buffer.from(picture.bytes), {}, { filename: 'island.jpg', contentType: picture.mime });
+    } catch (err) {
+      deps.log?.warn('island_photo_failed', { ownerId, error: String(err) });
+    }
+  }
+
   async function startGenesis(ownerId: string, chatId: number): Promise<void> {
     // Сообщения системы идут курсивом, речь жреца — обычным текстом.
     await sendText(bot, chatId, `<i>${escapeHtml(GENESIS_TUTORIAL)}</i>`, true);
@@ -43,6 +53,8 @@ async function main(): Promise<void> {
       shown = text;
       if (bar) await bot.editMessageText(text, { chat_id: chatId, message_id: bar.message_id, parse_mode: 'HTML' });
       else bar = await bot.sendMessage(chatId, text, { parse_mode: 'HTML' });
+      // Город сохранён, вид сверху и зов жреца ещё не ушли: сначала картина острова.
+      if (step === total) await sendIsland(ownerId, chatId);
     });
     // Вид сверху и зов жреца приходят через Notifier; отвечать жрецу игрок будет прямо здесь.
     void city;

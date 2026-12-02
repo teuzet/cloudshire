@@ -1,5 +1,5 @@
 /**
- * Рисовальщик OpenAI (Images API). Отдаёт webp: в несколько раз легче png и для шапки мини-аппки хватает.
+ * Рисовальщик OpenAI (Images API). Отдаёт jpeg: в несколько раз легче png, и его без оговорок принимают Telegram и браузеры.
  * Один запрос — одна картинка, без ретраев.
  */
 
@@ -19,12 +19,12 @@ export class OpenAiPainter implements Painter {
       prompt: req.prompt,
       size: req.size,
       quality: req.quality,
-      output_format: 'webp',
+      output_format: 'jpeg',
       output_compression: 85,
       n: 1,
     });
     const b64 = res.data?.[0]?.b64_json;
     if (!b64) throw new Error('рисовальщик вернул пустой ответ');
-    return { bytes: Buffer.from(b64, 'base64'), mime: 'image/webp' };
+    return { bytes: Buffer.from(b64, 'base64'), mime: 'image/jpeg' };
   }
 }
