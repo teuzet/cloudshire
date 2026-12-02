@@ -130,18 +130,6 @@
   .place .out { grid-column:1; font-size:12.5px; color:var(--threat-i); }
   .badge { grid-row:1 / span 2; grid-column:2; font-size:11.5px; font-weight:700; color:var(--gold); border:1px solid var(--gold); border-radius:20px; padding:2px 8px; white-space:nowrap; }
 
-  /* карта */
-  .map { padding:8px; }
-  .map svg { display:block; width:100%; height:auto; touch-action:manipulation; }
-  .map .pt { cursor:pointer; }
-  .map text { font:600 6.2px var(--sans); fill:var(--ink); paint-order:stroke; stroke:var(--card); stroke-width:2px; stroke-linejoin:round; pointer-events:none; }
-  .map text.big { font:700 7.4px var(--serif); }
-  .seg { display:flex; gap:4px; background:var(--edge); border-radius:10px; padding:3px; margin:0 0 8px; }
-  .seg button { flex:1; border:0; border-radius:8px; padding:7px 0; background:none; font-size:13px; color:var(--ink2); }
-  .seg button.on { background:var(--card); color:var(--ink); font-weight:700; }
-  .legend { display:flex; flex-wrap:wrap; gap:6px 14px; font-size:12px; color:var(--muted); padding:6px 4px 2px; }
-  .legend i { display:inline-block; width:9px; height:9px; border-radius:50%; margin-right:5px; vertical-align:-1px; }
-
   /* люди */
   .person { padding:12px 14px; cursor:pointer; display:grid; grid-template-columns:48px 1fr; gap:12px; align-items:center; }
   .ava { width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font:700 20px var(--serif); color:#fff; background:linear-gradient(150deg, var(--sky2), var(--sky1)); border:2px solid var(--gold); }
@@ -202,7 +190,6 @@ const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<
 let V = null;
 let tab = 'stories';
 let filter = '';
-let zoom = 'island';
 
 const KIND = { 'поиск':'search', 'удобный случай':'chance', 'удобный случай со сроком':'chance', 'угроза со сроком':'threat', 'растущее напряжение':'tension', 'дело':'deed', 'отложенная перемена':'clock' };
 const kindClass = (k) => `k-${KIND[k] || 'deed'}`;
@@ -264,62 +251,6 @@ const entry = (e) => `<div class="panel entry"><div class="date">${esc(e.date)}<
 const section = (region, title, inner) => `<section data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
 const initials = (name) => esc(String(name).trim().charAt(0).toUpperCase());
 
-const MAPCOL = { building:'#8e4b3a', structure:'#8e4b3a', landmark:'#5b4a8f', district:'#a0742b', settlement:'#a0742b', site:'#4f7a3a', resource:'#4f7a3a', threat:'#b0392b', mystery:'#5b4a8f' };
-const BIG = new Set(['district', 'settlement', 'landmark', 'site']);
-function islandMap() {
-  if (!V.map || !V.map.length) return '';
-  const k = 100;
-  let seed = 11, rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const rim = Array.from({ length: 36 }, (_, i) => { const a = (i / 36) * Math.PI * 2; const r = k * (0.98 + rnd() * 0.06); return [Math.sin(a) * r, -Math.cos(a) * r]; });
-  const path = 'M' + rim.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join('L') + 'Z';
-  const fieldsRows = Array.from({ length: 16 }, (_, i) => { const r = 54 + i * 1.9; return `<circle r="${r}" fill="none" stroke="#8aa25a" stroke-opacity=".18" stroke-width=".6" stroke-dasharray="${2 + (i % 3)} ${3 + (i % 4)}"/>`; }).join('');
-  const roads = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2 + 0.2; return `<line x1="0" y1="0" x2="${(Math.sin(a) * 52).toFixed(1)}" y2="${(-Math.cos(a) * 52).toFixed(1)}" stroke="#b9a37a" stroke-width=".8"/>`; }).join('');
-  const box = zoom === 'town' ? '-54 -54 108 108' : '-112 -112 224 224';
-  // Подписи без наложений: под точкой, над ней, справа или слева; не влезла — видна по нажатию.
-  const fs = zoom === 'town' ? 3.8 : 6.4;
-  const taken = [];
-  const labelOf = (p) => {
-    if (zoom === 'island' && p.zone === 'heart' && !BIG.has(p.type)) return null;
-    if (zoom === 'town' && Math.hypot(p.x, p.y) > 0.52) return null;
-    const x = p.x * k, y = p.y * k, w = p.name.length * fs * 0.52, h = fs * 1.1, r = zoom === 'town' ? 2.2 : 3.2;
-    const tries = [[x, y + r + fs], [x, y - r - 2], [x + r + 2 + w / 2, y + fs / 3], [x - r - 2 - w / 2, y + fs / 3]];
-    for (const [cx, cy] of tries) {
-      const box = [cx - w / 2, cy - h * 0.85, cx + w / 2, cy + h * 0.15];
-      const lim = zoom === 'town' ? 53 : 110;
-      if (box[0] < -lim || box[2] > lim || box[1] < -lim || box[3] > lim) continue;
-      const hit = taken.some((b) => !(box[2] < b[0] || box[0] > b[2] || box[3] < b[1] || box[1] > b[3]))
-        || V.map.some((q) => q !== p && q.x * k > box[0] - 1 && q.x * k < box[2] + 1 && q.y * k > box[1] - 1 && q.y * k < box[3] + 1);
-      if (!hit) { taken.push(box); return [cx, cy]; }
-    }
-    return null;
-  };
-  const pts = V.map.map((p) => {
-    const x = (p.x * k).toFixed(1), y = (p.y * k).toFixed(1);
-    const r = zoom === 'town' ? 2.2 : 3.2;
-    const col = p.out ? '#9a9286' : (MAPCOL[p.type] || '#6b5a45');
-    return `<g class="pt" data-place="${esc(p.id)}">
-      <circle cx="${x}" cy="${y}" r="${r * 3}" fill="transparent"/>
-      ${p.busy ? `<circle cx="${x}" cy="${y}" r="${r + 2.2}" fill="none" stroke="var(--gold)" stroke-width="1.3"/>` : ''}
-      <circle cx="${x}" cy="${y}" r="${r}" fill="${col}" stroke="#fff8ea" stroke-width=".8"/>
-      ${(() => { const l = labelOf(p); return l ? `<text x="${l[0].toFixed(1)}" y="${l[1].toFixed(1)}" text-anchor="middle" style="font-size:${fs}px;stroke-width:${fs / 3}px">${esc(p.name)}</text>` : ''; })()}
-    </g>`;
-  }).join('');
-  return `<div class="seg"><button data-zoom="island" class="${zoom === 'island' ? 'on' : ''}">Весь остров</button><button data-zoom="town" class="${zoom === 'town' ? 'on' : ''}">Город</button></div>
-  <div class="panel map"><svg viewBox="${box}" role="img" aria-label="Карта острова">
-    <defs><radialGradient id="sea" cx="50%" cy="50%" r="50%"><stop offset=".85" stop-color="var(--sky3)" stop-opacity=".0"/><stop offset="1" stop-color="var(--sky3)" stop-opacity=".35"/></radialGradient></defs>
-    <path d="${path}" transform="translate(2.5,4)" fill="#3a2f4a" opacity=".35"/>
-    <path d="${path}" fill="#cfd6a4" stroke="#7d6a4e" stroke-width="1.2"/>
-    <circle r="${k * 0.97}" fill="none" stroke="#7d6a4e" stroke-opacity=".35" stroke-width="5"/>
-    ${fieldsRows}
-    <circle r="50" fill="#efe1c3" stroke="#a88f63" stroke-width="1"/>
-    ${roads}
-    <circle r="38" fill="none" stroke="#b9a37a" stroke-width=".7" stroke-dasharray="2 1.5"/>
-    <circle r="20" fill="#e6d2ab" stroke="#a88f63" stroke-width=".7"/>
-    ${pts}
-  </svg>
-  <div class="legend"><span><i style="background:#8e4b3a"></i>постройки</span><span><i style="background:#a0742b"></i>кварталы</span><span><i style="background:#4f7a3a"></i>земли</span><span><i style="background:#5b4a8f"></i>приметы</span><span><i style="border:1.5px solid var(--gold);background:none"></i>здесь что-то происходит</span></div></div>`;
-}
-
 const screens = {
   stories() {
     const mine = V.stories.filter((x) => x.mine);
@@ -356,7 +287,6 @@ const screens = {
     const hit = (o) => !q || o.name.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
     const groups = V.island.map((g) => ({ ...g, items: g.items.filter(hit) })).filter((g) => g.items.length);
     const head = q ? '' : [
-      V.map && V.map.length ? section('карта', 'Карта острова', islandMap()) : '',
       section('статы', 'Состояние города', `<div class="stats">${V.stats.map((x) => `<div class="panel stat" data-stat="${esc(x.id)}"><span class="ic">${ICON[x.id] || ''}</span><span class="nm">${esc(x.name)}</span><div class="val"><b>${x.value}</b><span>${esc(x.word)}</span></div><div class="bar thin"><i style="width:${Math.max(0, Math.min(100, (100 * x.value) / x.max))}%"></i></div><span class="hint">${esc(x.hint)}</span></div>`).join('')}</div>
         <div class="panel note" style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;display:block">${ICON.faith}</span><b style="font:700 16px var(--serif)">${esc(V.faith.name)}:</b> ${esc(V.faith.word)}</div>`),
       section('о городе', '', `<details class="panel"><summary>О городе</summary><div class="about"><p class="prose">${esc(V.city.description)}</p></div></details>`),
@@ -444,8 +374,6 @@ document.addEventListener('input', (e) => {
 });
 
 document.addEventListener('click', (e) => {
-  const z = e.target.closest('[data-zoom]');
-  if (z) { zoom = z.dataset.zoom; render(); return; }
   const t = e.target.closest('[data-tab],[data-go],[data-story],[data-place],[data-person],[data-stat]');
   if (!t) { if (e.target.id === 'sheet') closeSheet(); return; }
   if (t.dataset.tab || t.dataset.go) { tab = t.dataset.tab || t.dataset.go; closeSheet(); render(); window.scrollTo(0, 0); }

@@ -108,20 +108,6 @@ export interface Hold {
   /** Ставки фронта до якоря: вернутся, когда якорь падёт. */
   saved?: { stake: StakeOp[]; failStake: StakeOp[] };
 }
-/** Пояса острова для карты: сердце города, город, окраина, поля, край острова. */
-export const MAP_ZONES = ['heart', 'town', 'outskirts', 'fields', 'edge'] as const;
-export type MapZone = (typeof MAP_ZONES)[number];
-export const BEARINGS = ['n', 'ne', 'e', 'se', 's', 'sw', 'w', 'nw'] as const;
-export type Bearing = (typeof BEARINGS)[number];
-
-/** Место объекта на острове. zone null — у объекта нет места на земле. */
-export interface ObjectPlace {
-  zone: MapZone | null;
-  bearing: Bearing | null;
-  /** Рядом с чем стоит: id другого объекта. */
-  near: string | null;
-}
-
 /** Большая нерешённая вещь города: загадка, медленная опасность, великое недоделанное дело. */
 export const ARCS = ['mystery', 'danger', 'promise'] as const;
 export type Arc = (typeof ARCS)[number];
@@ -181,8 +167,6 @@ export interface WorldObject {
   pull?: Pull | null;
   /** День, когда посев последний раз взял объект в новую историю: сыгранный узел больше не ждёт. */
   playedDay?: number;
-  /** Где объект стоит на острове: для карты. Нет поля — ещё не размещён. */
-  place?: ObjectPlace | null;
 }
 
 // ───────────────────────────── фронты ─────────────────────────────
