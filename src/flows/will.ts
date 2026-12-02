@@ -712,6 +712,7 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
     )
   ).verdict;
   const reach = await reachFor(deps, city, front, manner);
+  const took = !lead || lead.hold;
   if (lead) {
     lead.text = manner.slice(0, 600);
     lead.verdict = verdict;
@@ -730,6 +731,20 @@ async function setStrategy(deps: FlowDeps, city: City, officer: Officer, will: W
     setResistance(front, await answerResist(deps, city, front.resist, { work: front.description, result: made ?? frontGist(front), manner }));
   }
   refreshAllFronts(deps, city, day);
+  // Слово покровителя — часть истории города: летопись помнит, кто и как взялся за дело.
+  const she = officer.gender === 'female';
+  await record(deps, city, {
+    gist: took
+      ? `${title(deps, officer)} по воле покровителя ${she ? 'взялась' : 'взялся'} за дело. ${situationOf(front)} Как велено: ${manner}`
+      : `По воле покровителя ${title(deps, officer)} ${she ? 'повела' : 'повёл'} дело иначе. ${situationOf(front)} Как велено теперь: ${manner}`,
+    changes: [],
+    source: 'will',
+    frontId: front.id,
+    day,
+    kind: 'beat',
+    officer,
+    announce: false,
+  });
   return {
     ok: true,
     say: [
@@ -847,6 +862,16 @@ async function atomicDeed(deps: FlowDeps, city: City, officer: Officer, will: Wi
   // У разового вклада вердикт уже учтён в размере толчка; у остальных он задаёт скорость самого задания.
   detour(city, { id: newId(deps, 'asg'), front, officer, text: will.manner ?? '', verdict: kind === 'push' ? 'fits' : verdict, tempo: will.workTempo ?? 0, day });
   refreshAllFronts(deps, city, day);
+  await record(deps, city, {
+    gist: `${title(deps, officer)} по воле покровителя ${officer.gender === 'female' ? 'взялась' : 'взялся'} помочь делу: ${situationOf(parent)} Задание: ${will.manner ?? will.goal}`,
+    changes: [],
+    source: 'will',
+    frontId: parent.id,
+    day,
+    kind: 'beat',
+    officer,
+    announce: false,
+  });
   return {
     ok: true,
     say: [

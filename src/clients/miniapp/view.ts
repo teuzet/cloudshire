@@ -42,6 +42,8 @@ export interface StoryView {
   touches: Array<{ id: string; name: string }>;
   /** Последнее, что о ней записано в хронике. */
   latest: { date: string; text: string } | null;
+  /** Вся её летопись по порядку: завязка, слово покровителя, этапы. */
+  history: Array<{ date: string; text: string }>;
 }
 
 export interface PastStoryView {
@@ -181,6 +183,9 @@ function storyView(rules: Rules, city: City, front: Front, day: number): StoryVi
       return o ? [{ id: o.id, name: o.name }] : [];
     }),
     latest: latestAbout(city, front.id),
+    history: letopis(city)
+      .filter((c) => c.frontId === front.id)
+      .map((c) => ({ date: gameDate(c.day).label, text: c.text })),
   };
 }
 

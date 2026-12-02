@@ -305,7 +305,7 @@ const sheets = {
       block('Кто ведёт', s.lead ? `${esc(s.lead.officer)}${s.lead.order ? `<p class="prose" style="margin-top:6px;font-style:italic">«${esc(s.lead.order)}»</p>` : ''}${s.lead.holding ? '<p class="muted" style="margin:6px 0 0">Поставлен жрецом: только сдерживает до твоего слова.</p>' : ''}` : '<span class="nobody">Никто не взялся</span>'),
       (s.work || s.deadline) ? block('Сроки', `<div class="list" style="gap:6px">${s.stage ? `<div>${esc(s.stage)}</div>` : ''}${s.work ? `<div class="time">${ICON.hammer}Работы: ${span(s.work)}</div>` : ''}${s.deadline ? `<div class="time">${ICON.hourglass}До срока: ${span(s.deadline)}</div>` : ''}${s.late ? '<div class="late">К сроку не успеть</div>' : ''}</div>`) : '',
       s.touches.length ? block('Касается', s.touches.map((t) => `<span class="link" data-place="${esc(t.id)}">${esc(t.name)}</span>`).join(', ')) : '',
-      s.latest ? block('Последнее', `<div class="date" style="font:italic 600 14px var(--serif);color:var(--gold)">${esc(s.latest.date)}</div><p class="prose">${esc(s.latest.text)}</p>`) : '',
+      s.history.length ? `<div><h4 style="margin:0 0 8px;font:700 15px var(--serif);color:var(--ink2)">Как это было</h4><div class="list feed">${s.history.map(entry).join('')}</div></div>` : '',
     ].join('');
   },
   place(id) {

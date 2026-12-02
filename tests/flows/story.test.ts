@@ -102,7 +102,8 @@ describe('история от посева до развязки', () => {
     expect(done).toMatchObject({ status: 'done', milestonesFired: 2 });
     expect(done.script?.clues.every((c) => c.revealed)).toBe(true);
     const storyEntries = city.chronicle.filter((e) => e.frontId === story.id).map((e) => e.source);
-    expect(storyEntries).toEqual(['scenario', 'milestone', 'completion']);
+    // Слово покровителя тоже ложится в летопись истории: кто и как взялся за дело.
+    expect(storyEntries).toEqual(['scenario', 'will', 'milestone', 'will', 'completion']);
     const known = city.facts.filter((f) => f.frontId === story.id).map((f) => f.text);
     expect(known).toEqual([
       'Надписи перечисляют травы и соли, смешанные в одном котле.',
