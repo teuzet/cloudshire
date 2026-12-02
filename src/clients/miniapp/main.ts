@@ -5,11 +5,14 @@
  *   npm run miniapp -- <city.json>        — город из файла хранилища (data/cities/*.json)
  *   npm run miniapp -- <city.json> --dump <out.json>  — записать вид в файл и выйти
  *
+ *   Картины берутся рядом с городом: <data>/pictures для <data>/cities/<id>.json.
  *   PORT (по умолчанию 3100)
  */
 
 import fs from 'node:fs';
 import http from 'node:http';
+import path from 'node:path';
+import { FilePictureStore } from '../../adapters/images/file.js';
 import type { City } from '../../core/city.js';
 import { parseRules } from '../../core/rules.js';
 import { readYaml } from '../app.js';
@@ -37,8 +40,15 @@ function main(): void {
     fs.writeFileSync(args[dump + 1] ?? 'view.json', `${JSON.stringify(viewFrom(file), null, 2)}\n`);
     return;
   }
-  const server = http.createServer((req, res) => {
+  const pictures = new FilePictureStore(file ? path.resolve(path.dirname(file), '..', 'pictures') : path.resolve('data', 'pictures'));
+  const server = http.createServer(async (req, res) => {
     const url = new URL(req.url ?? '/', 'http://localhost');
+    if (url.pathname.startsWith('/picture/')) {
+      const picture = await pictures.load(url.pathname.slice('/picture/'.length)).catch(() => null);
+      if (!picture) return void res.writeHead(404).end();
+      res.writeHead(200, { 'content-type': picture.mime });
+      return void res.end(picture.bytes);
+    }
     if (url.pathname === '/api/view') {
       res.writeHead(200, { 'content-type': 'application/json; charset=utf-8' });
       return void res.end(JSON.stringify(viewFrom(file)));

@@ -30,6 +30,7 @@ import { writeCityIntro } from '../agents/city-intro/run.js';
 import { describeWorldObjects, planWorldObjects, type GenesisObjectDraft, type ObjectPlan } from '../agents/world-objects-genesis/run.js';
 import { namePerson, type Namer } from '../core/people.js';
 import type { PoolName, World, WorldObject } from '../core/city.js';
+import { drawIsland, storeIsland } from './pictures.js';
 import { newId, requireWorld, returnNames, sendAll, takeNames, today, tryAgent, type FlowDeps } from './context.js';
 
 export type OnboardingReply =
@@ -253,6 +254,8 @@ export async function runGenesis(deps: FlowDeps, ownerId: string, onProgress?: G
       if (extra.length) deps.log?.warn('genesis_topup', { ownerId, missing: audit.missing, added: extra.map((o) => o.name) });
     }
     const stats = genesisStats(deps.rules, objects.map((o) => o.statEffect));
+    // Картина острова рисуется параллельно со стартовой сценой; не вышла — город без картины.
+    const painting = drawIsland(deps, { name: portrait.cityName, brief: brief.brief, objects }, seed.pitch);
     // 7. Стартовая сцена: вид сверху и первый зов жреца.
     await progress(6, 'жрец готовит ритуал…');
     const visible = objects.filter((o) => !o.hidden);
@@ -299,6 +302,8 @@ export async function runGenesis(deps: FlowDeps, ownerId: string, onProgress?: G
       manaStart: deps.rules.mana.start,
       day,
     });
+    const picture = await storeIsland(deps, city.id, await painting);
+    if (picture) city.picture = picture;
     const she = portrait.priest.gender === 'female';
     const patronWord = seed.patronGender === 'female' ? 'своей богине-покровительнице' : 'своему богу-покровителю';
     appendChronicle(city, {

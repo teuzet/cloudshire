@@ -46,6 +46,11 @@ export class MongoStorage implements Storage {
     return storage;
   }
 
+  /** База для соседних хранилищ (картинки). */
+  get database(): Db {
+    return this.db;
+  }
+
   /** Только для тестов: снести базу целиком. */
   async dropDatabase(): Promise<void> {
     await this.db.dropDatabase();

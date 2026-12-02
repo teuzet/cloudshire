@@ -76,6 +76,12 @@ async function main(): Promise<void> {
         if (!city) return send(res, 404, { error: 'города нет' });
         return send(res, 200, miniappView(deps.rules, city, today(deps, await requireWorld(deps))));
       }
+      if (req.method === 'GET' && url.pathname.startsWith('/picture/')) {
+        const picture = await app.pictures.load(url.pathname.slice('/picture/'.length)).catch(() => null);
+        if (!picture) return send(res, 404, { error: 'картины нет' });
+        res.writeHead(200, { 'content-type': picture.mime, 'cache-control': 'max-age=86400' });
+        return void res.end(picture.bytes);
+      }
 
       if (req.method === 'GET' && url.pathname === '/api/state') {
         const world = await requireWorld(deps);

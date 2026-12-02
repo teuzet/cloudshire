@@ -9,6 +9,8 @@ import { dayAt } from '../core/time.js';
 import type { Scenario } from '../core/world/scenario.js';
 import type { Namer } from '../core/people.js';
 import type { AgentDeps } from '../agents/_shared/runtime.js';
+import type { PictureSettings } from '../agents/_shared/settings.js';
+import type { Painter, PictureStore } from '../ports/images.js';
 import type { Clock } from '../ports/clock.js';
 import type { Notifier, OutboundMessage } from '../ports/notifier.js';
 import type { Random } from '../ports/random.js';
@@ -28,6 +30,8 @@ export interface FlowDeps {
   /** Заготовки историй из scenarios/*.yaml. */
   scenarios: readonly Scenario[];
   log?: FlowLog;
+  /** Картины города; нет — город живёт без картинок. */
+  pictures?: { painter: Painter; store: PictureStore; settings: { island: PictureSettings } };
   /** Кто даёт имена новым людям во время потока; ставит `withNamer`. */
   namer?: Namer;
 }

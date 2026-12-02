@@ -13,15 +13,19 @@ import { LoggingLlm } from '../adapters/llm/logging.js';
 import { OpenAiLlm } from '../adapters/llm/openai.js';
 import { RoutingLlm } from '../adapters/llm/router.js';
 import { systemRandom } from '../adapters/random/system.js';
+import { FilePictureStore } from '../adapters/images/file.js';
+import { MongoPictureStore } from '../adapters/images/mongo.js';
+import { OpenAiPainter } from '../adapters/images/openai.js';
 import { FileStorage } from '../adapters/storage/file.js';
 import { MongoStorage } from '../adapters/storage/mongo.js';
-import { parseAgentSettings } from '../agents/_shared/settings.js';
+import { parseAgentSettings, parsePictureSettings } from '../agents/_shared/settings.js';
 import { parseRules } from '../core/rules.js';
 import { parseScenario } from '../core/world/scenario.js';
 import { CityLocks } from '../flows/city-lock.js';
 import type { FlowDeps, FlowLog } from '../flows/context.js';
 import { ensureWorld, type NamesFile } from '../flows/world.js';
 import type { Llm } from '../ports/llm.js';
+import type { PictureStore } from '../ports/images.js';
 import type { Notifier } from '../ports/notifier.js';
 import type { Storage } from '../ports/storage.js';
 
@@ -65,17 +69,26 @@ export function buildLlm(env: NodeJS.ProcessEnv): Llm {
   return env.AGENT_LOG_DIR ? new LoggingLlm(router, path.resolve(env.AGENT_LOG_DIR)) : router;
 }
 
-async function buildStorage(env: NodeJS.ProcessEnv): Promise<{ storage: Storage; close: () => Promise<void> }> {
+async function buildStorage(env: NodeJS.ProcessEnv): Promise<{ storage: Storage; pictures: PictureStore; close: () => Promise<void> }> {
   if (env.MONGODB_URI) {
     const mongo = await MongoStorage.connect(env.MONGODB_URI, env.MONGODB_DB ?? 'cloudshire');
-    return { storage: mongo, close: () => mongo.close() };
+    return { storage: mongo, pictures: new MongoPictureStore(mongo.database), close: () => mongo.close() };
   }
   const dir = path.resolve(env.DATA_DIR ?? path.join(ROOT, 'data'));
-  return { storage: new FileStorage(dir), close: async () => undefined };
+  return { storage: new FileStorage(dir), pictures: new FilePictureStore(path.join(dir, 'pictures')), close: async () => undefined };
+}
+
+/** Картины рисует OpenAI. Нет ключа, нет раздела pictures или PICTURES=0 — город живёт без картин. */
+function buildPictures(env: NodeJS.ProcessEnv, store: PictureStore): FlowDeps['pictures'] {
+  const settings = parsePictureSettings(readYaml('config/agents.yaml'));
+  if (!settings || !env.OPENAI_API_KEY || env.PICTURES === '0') return undefined;
+  return { painter: new OpenAiPainter({ apiKey: env.OPENAI_API_KEY }), store, settings };
 }
 
 export interface App {
   deps: FlowDeps;
+  /** Где лежат картины: клиенты отдают их мини-аппке, даже когда рисовать нечем. */
+  pictures: PictureStore;
   locks: CityLocks;
   close: () => Promise<void>;
 }
@@ -83,7 +96,7 @@ export interface App {
 export async function buildApp(env: NodeJS.ProcessEnv, notifier: Notifier, overrides: { llm?: Llm } = {}): Promise<App> {
   const rules = parseRules(readYaml('config/game.yaml'));
   const settings = parseAgentSettings(readYaml('config/agents.yaml'));
-  const { storage, close } = await buildStorage(env);
+  const { storage, pictures, close } = await buildStorage(env);
   const deps: FlowDeps = {
     rules,
     agents: { llm: overrides.llm ?? buildLlm(env), settings },
@@ -94,6 +107,9 @@ export async function buildApp(env: NodeJS.ProcessEnv, notifier: Notifier, overr
     scenarios: loadScenarios(),
     log: consoleLog,
   };
+  // Подменённая модель (тесты, кассеты) — и без настоящих картин.
+  const painting = overrides.llm ? undefined : buildPictures(env, pictures);
+  if (painting) deps.pictures = painting;
   await ensureWorld(deps, { names: readYaml('config/names.yaml') as NamesFile });
-  return { deps, locks: new CityLocks(), close };
+  return { deps, pictures, locks: new CityLocks(), close };
 }

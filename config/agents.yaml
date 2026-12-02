@@ -50,3 +50,11 @@ agents:
     maxOutputTokens: 2000
   chronicler:
     maxOutputTokens: 2000
+
+# Картины. Рисует OpenAI Images; без OPENAI_API_KEY генезис идёт без картинки.
+# Остров рисуется один раз на генезисе: medium 1536x1024 ≈ 5¢ (Ник 2026-12-02).
+pictures:
+  island:
+    model: gpt-image-2.6-sunburst
+    size: 1536x1024
+    quality: medium

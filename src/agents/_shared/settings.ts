@@ -16,6 +16,26 @@ const fileSchema = z.object({
   agents: z.record(z.string(), entry).default({}),
 });
 
+const picture = z.object({
+  model: z.string().min(3),
+  size: z.enum(['1536x1024', '1024x1024', '1024x1536']),
+  quality: z.enum(['low', 'medium', 'high']),
+});
+
+export type PictureSettings = z.infer<typeof picture>;
+
+/** Раздел pictures из config/agents.yaml: чем рисовать картины. Раздела нет — картин нет. */
+export function parsePictureSettings(raw: unknown): { island: PictureSettings } | null {
+  const section = (raw as { pictures?: unknown } | null)?.pictures;
+  if (section == null) return null;
+  const parsed = z.object({ island: picture }).safeParse(section);
+  if (!parsed.success) {
+    const issue = parsed.error.issues[0];
+    throw new Error(`настройки картин: ${issue ? issue.path.join('.') : '?'}: ${issue?.message ?? 'неверно'}`);
+  }
+  return parsed.data;
+}
+
 export function parseAgentSettings(raw: unknown): (agent: string) => AgentSettings {
   const parsed = fileSchema.safeParse(raw);
   if (!parsed.success) {

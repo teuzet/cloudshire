@@ -105,6 +105,8 @@ export interface MiniappView {
     localTime: string | null;
     night: boolean;
     description: string;
+    /** Адрес картины острова относительно страницы; нет картины — null. */
+    picture: string | null;
   };
   mana: { name: string; value: number; max: number; about: string };
   faith: { name: string; word: string; about: string };
@@ -264,6 +266,7 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
       localTime: minute == null ? null : `${String(Math.floor(minute / 60)).padStart(2, '0')}:${String(Math.floor(minute % 60)).padStart(2, '0')}`,
       night: Boolean(city.night),
       description: city.description,
+      picture: city.picture ? `picture/${city.picture}` : null,
     },
     mana: { name: rules.mana.name, value: manaShown(city), max: rules.mana.max, about: rules.mana.about },
     faith: { name: rules.faith.name, word: statEpithet(rules, faith), about: rules.faith.about },
