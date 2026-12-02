@@ -31,7 +31,13 @@ export interface StoryView {
   kind: string;
   description: string;
   /** Кто ведёт: «Маршал Вендри». Нет — за историю никто не взялся. */
+  /**
+   * Кто занят делом. holding — жрец поставил человека присмотреть за бедой, пока покровитель молчит:
+   * своего способа у него нет, поэтому и order пуст.
+   */
   lead: { officer: string; order: string | null; holding: boolean } | null;
+  /** Дело идёт по слову покровителя: его замысел или беда, которую он поручил своим способом. */
+  mine: boolean;
   /** Где идёт дело: стадия словами. Нет — работа не меряется (никто не ведёт или нечего делать). */
   stage: string | null;
   work: Span | null;
@@ -69,8 +75,12 @@ export interface PersonView {
   about: string;
   /** Чем ведает должность. */
   charge?: string;
-  /** Чем занят сейчас. */
+  /** Чем занят сейчас, одной строкой. */
   busy: string | null;
+  /** Дело, которым занят: ссылка на него в «Делах». */
+  work?: { storyId: string; title: string; watching: boolean; stage: string | null; left: Span | null } | null;
+  /** Поручения на потом, которые ждут именно его. */
+  later?: string[];
 }
 
 export interface PlaceView {
@@ -136,6 +146,12 @@ function stageWords(front: Front, day: number): string | null {
   return 'близко к концу';
 }
 
+function leftOf(rules: Rules, city: City, front: Front, day: number, idle: boolean): Span | null {
+  if (idle || front.capacity <= 0) return null;
+  const left = workDaysLeft(rules, city, front, progressAt(front, day), day);
+  return left == null ? null : span(rules, left);
+}
+
 function span(rules: Rules, days: number): Span {
   return { game: spanBand(days), real: realWaitLabel(days, rules) };
 }
@@ -173,7 +189,8 @@ function storyView(rules: Rules, city: City, front: Front, day: number): StoryVi
     title: front.title || frontGist(front),
     kind: kindOf(city, front),
     description: front.description,
-    lead: officer ? { officer: `${officer.title} ${officer.name}`, order: lead?.text || null, holding: Boolean(lead?.hold) } : null,
+    lead: officer ? { officer: `${officer.title} ${officer.name}`, order: lead?.hold ? null : lead?.text || null, holding: Boolean(lead?.hold) } : null,
+    mine: Boolean(lead && !lead.hold) || front.origin === 'player' || front.origin === 'deed',
     stage: working ? stageWords(front, day) : null,
     work: left != null ? span(rules, left) : null,
     deadline: toDeadline != null ? span(rules, toDeadline) : null,
@@ -225,7 +242,17 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
       name: o.name,
       about: o.nature,
       charge: officeDef(rules, o.office).focus,
-      busy: front ? (a?.hold ? `сдерживает: ${titleOf(front)}` : titleOf(front)) : null,
+      busy: front ? (a?.hold ? `присматривает за бедой, пока ты не скажешь, как быть: ${titleOf(front)}` : titleOf(front)) : null,
+      work: front
+        ? {
+            storyId: front.id,
+            title: titleOf(front),
+            watching: Boolean(a?.hold),
+            stage: a?.hold ? null : stageWords(front, day),
+            left: leftOf(rules, city, front, day, Boolean(a?.hold || a?.paused)),
+          }
+        : null,
+      later: (city.queue ?? []).filter((q) => q.office === o.office).map((q) => q.task),
     };
   });
 

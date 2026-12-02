@@ -44,7 +44,8 @@
   header .titles { position:relative; max-width:62%; }
   header h1 { margin:0; font:700 28px/1.05 var(--serif); letter-spacing:-.01em; text-shadow:0 1px 8px rgba(0,0,0,.35); }
   header .sub { margin-top:6px; font-size:12.5px; opacity:.85; line-height:1.35; }
-  header .when { display:inline-flex; gap:6px; align-items:center; margin-top:8px; font-size:12px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:20px; padding:2px 10px; }
+  header .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  header .when { display:inline-flex; gap:6px; align-items:center; font-size:12px; background:rgba(255,255,255,.14); border:1px solid rgba(255,255,255,.22); border-radius:20px; padding:2px 10px; }
 
   main { padding:14px 16px 8px; display:flex; flex-direction:column; gap:18px; }
   section > h2 { display:flex; align-items:center; gap:10px; margin:0 0 10px; font:700 21px/1.1 var(--serif); color:var(--ink); }
@@ -163,15 +164,14 @@
   <div class="titles">
     <h1 id="name">…</h1>
     <div class="sub" id="sub"></div>
-    <div class="when" id="when" hidden></div>
+    <div class="chips"><span class="when" id="when" hidden></span><span class="when" id="manaChip" hidden></span></div>
   </div>
 </header>
 <main id="screen"></main>
 <nav id="tabs">
-  <button data-tab="city" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 2l2.2 7.8L22 12l-7.8 2.2L12 22l-2.2-7.8L2 12l7.8-2.2z"/></svg>Обзор</button>
-  <button data-tab="stories"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 4 6 5.5 6 10a6 6 0 01-12 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Сейчас</button>
+  <button data-tab="stories" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 3c3 4 6 5.5 6 10a6 6 0 01-12 0c0-2.5 1.5-4 3-5 0 2 1 3 2 3 0-3-1-5 1-8z"/></svg>Дела</button>
+  <button data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14.5 14.6c3.4-.6 6.5 1.4 6.5 5.4"/></svg>Сановники</button>
   <button data-tab="island"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 20h18M5 20v-8l3-2 3 2v8M13 20V8l3-4 3 4v12M8 14h0M16 11h0"/></svg>Город</button>
-  <button data-tab="people"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="9" cy="8" r="3.2"/><circle cx="17" cy="9" r="2.6"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M14.5 14.6c3.4-.6 6.5 1.4 6.5 5.4"/></svg>Люди</button>
   <button data-tab="chronicle"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 6c-2-1.5-5-2-9-1.5v14c4-.5 7 0 9 1.5 2-1.5 5-2 9-1.5v-14c-4-.5-7 0-9 1.5zM12 6v14"/></svg>Летопись</button>
 </nav>
 <div class="sheet" id="sheet" hidden><div class="body" id="sheetBody"></div></div>
@@ -188,7 +188,7 @@ if (tg) {
 const $ = (s) => document.querySelector(s);
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' })[c]);
 let V = null;
-let tab = 'city';
+let tab = 'stories';
 let filter = '';
 
 const KIND = { 'поиск':'search', 'удобный случай':'chance', 'удобный случай со сроком':'chance', 'угроза со сроком':'threat', 'растущее напряжение':'tension', 'дело':'deed', 'отложенная перемена':'clock' };
@@ -232,63 +232,67 @@ function sky() {
 
 function span(s) { return s ? `${esc(s.game)} <span class="muted">· ${esc(s.real)}</span>` : ''; }
 
+function leadLine(s) {
+  if (!s.lead) return '<span class="nobody">никто не занят</span>';
+  if (s.lead.holding) return `присматривает ${esc(s.lead.officer)}, ждёт твоего слова`;
+  return `ведёт ${esc(s.lead.officer)}${s.stage ? ` · ${esc(s.stage)}` : ''}`;
+}
 function storyCard(s) {
-  const lead = s.lead ? `${esc(s.lead.officer)}${s.lead.holding ? ' сдерживает' : ''}` : '<span class="nobody">никто не взялся</span>';
   return `<article class="panel card ${kindClass(s.kind)}" data-story="${esc(s.id)}">
     <h3>${esc(s.title)}</h3>
-    <div class="meta"><span class="chip">${esc(s.kind)}</span><span>${lead}${s.stage ? ` · ${esc(s.stage)}` : ''}</span></div>
+    <div class="meta"><span class="chip">${esc(s.kind)}</span><span>${leadLine(s)}</span></div>
     ${s.work ? `<div class="time">${ICON.hammer}Работы: ${span(s.work)}</div>` : ''}
     ${s.deadline ? `<div class="time">${ICON.hourglass}До срока: ${span(s.deadline)}</div>` : ''}
     ${s.late ? `<div class="late">${ICON.hourglass.replace('<svg', '<svg width="13" height="13"')}К сроку не успеть</div>` : ''}
   </article>`;
 }
-const urgent = (s) => (s.lead ? 0 : 2) + (s.late ? 2 : 0) + (s.deadline ? 1 : 0);
+const urgent = (s) => (s.lead ? 0 : 2) + (s.late ? 2 : 0) + (s.deadline ? 1 : 0) + (s.deadline && s.deadline.game === 'считанные дни' ? 2 : 0);
 const entry = (e) => `<div class="panel entry"><div class="date">${esc(e.date)}</div><p>${esc(e.text)}</p></div>`;
 const section = (region, title, inner) => `<section data-region="${esc(region)}">${title ? `<h2>${esc(title)}</h2>` : ''}${inner}</section>`;
 const initials = (name) => esc(String(name).trim().charAt(0).toUpperCase());
 
 const screens = {
-  city() {
-    const top = [...V.stories].sort((a, b) => urgent(b) - urgent(a)).slice(0, 3);
-    const pct = Math.round((100 * V.mana.value) / V.mana.max);
+  stories() {
+    const mine = V.stories.filter((x) => x.mine);
+    const waiting = V.stories.filter((x) => !x.mine).sort((a, b) => urgent(b) - urgent(a));
     return [
-      section('сила', '', `<div class="panel power">
-        <div class="mana">${ICON.mana}<div><b>${esc(V.mana.name)}: ${V.mana.value} из ${V.mana.max}</b><div class="bar"><i style="width:${pct}%"></i></div></div></div>
-        <div class="faith"><span style="width:26px;height:26px;display:block">${ICON.faith}</span>${esc(V.faith.name)}: <span>${esc(V.faith.word)}</span></div>
-      </div>`),
-      section('статы', 'Состояние города', `<div class="stats">${V.stats.map((s) => `<div class="panel stat" data-stat="${esc(s.id)}"><span class="ic">${ICON[s.id] || ''}</span><span class="nm">${esc(s.name)}</span><div class="val"><b>${s.value}</b><span>${esc(s.word)}</span></div><div class="bar thin"><i style="width:${Math.max(0, Math.min(100, (100 * s.value) / s.max))}%"></i></div><span class="hint">${esc(s.hint)}</span></div>`).join('')}</div>`),
-      section('важное', 'Важное сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><span class="more" data-go="stories">Всё, что происходит · ${V.stories.length}</span>` : '<div class="empty">В городе тихо.</div>'),
-      section('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 2).map(entry).join('')}</div><span class="more" data-go="chronicle">Вся летопись</span>`),
-      section('о городе', '', `<details class="panel"><summary>О городе</summary><div class="about"><p class="prose">${esc(V.city.description)}</p></div></details>`),
+      section('ждут слова', 'Ждут твоего слова', waiting.length ? `<div class="list">${waiting.map(storyCard).join('')}</div>` : '<div class="empty">Всё, что происходит, уже в чьих-то руках.</div>'),
+      section('твои дела', 'Твои дела', mine.length ? `<div class="list">${mine.map(storyCard).join('')}</div>` : '<div class="empty">Ты пока ничего не поручал.</div>'),
+      V.plans.length ? section('замыслы', 'Замыслы по шагам', `<div class="list">${V.plans.map((p) => `<div class="panel note"><div class="meta" style="justify-content:space-between"><b style="font:700 17px var(--serif);color:var(--ink)">${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><ol class="steps">${p.steps.map((x) => `<li class="${x.state}">${esc(x.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
+      V.later.length ? section('на потом', 'Поручено на потом', `<div class="list">${V.later.map((l) => `<div class="panel note"><div>${esc(l.task)}</div><div class="muted" style="margin-top:4px">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
+      section('наказ', 'Если ты молчишь', `<div class="panel note">${V.steward ? esc(V.steward) : '<span class="muted">Когда беда ждёт тебя слишком долго, жрец просит свободного сановника присмотреть за ней, чтобы не стало хуже, и говорит тебе. Это можно изменить, сказав жрецу.</span>'}</div>`),
+      V.past.length ? section('прошлое', '', `<details class="panel"><summary>Завершено: ${V.past.length}</summary><div class="list">${V.past.map((p) => `<div><div class="date" style="font:italic 600 13px var(--serif);color:var(--gold)">${esc(p.date)}</div><b style="font:700 15px var(--serif)">${esc(p.title)}</b><p class="muted" style="margin:4px 0 0">${esc(p.outcome ?? '')}</p></div>`).join('')}</div></details>`) : '',
     ].join('');
   },
-  stories() {
-    const idle = V.stories.filter((s) => !s.lead);
-    const busy = V.stories.filter((s) => s.lead);
+  people() {
+    const officer = (p, i) => {
+      const w = p.work;
+      const doing = !w ? '<span class="free">свободен, можно поручить</span>'
+        : w.watching ? `присматривает, пока ты не скажешь: <span class="link" data-story="${esc(w.storyId)}">${esc(w.title)}</span>`
+        : `ведёт: <span class="link" data-story="${esc(w.storyId)}">${esc(w.title)}</span>${w.stage ? ` · ${esc(w.stage)}` : ''}`;
+      return `<div class="panel person" data-person="${i}"><div class="ava">${initials(p.name)}</div><div>
+        <div class="role">${esc(p.role)}</div><b>${esc(p.name)}</b>
+        <div class="busy">${doing}</div>
+        ${w && w.left ? `<div class="time" style="margin-top:4px">${ICON.hammer}Осталось: ${span(w.left)}</div>` : ''}
+        ${p.later && p.later.length ? `<div class="muted" style="margin-top:4px">Потом: ${p.later.map(esc).join('; ')}</div>` : ''}
+      </div></div>`;
+    };
     return [
-      idle.length ? section('без присмотра', 'Ждут твоего слова', `<div class="list">${idle.map(storyCard).join('')}</div>`) : '',
-      section('в работе', 'В работе', busy.length ? `<div class="list">${busy.map(storyCard).join('')}</div>` : '<div class="empty">Никто ничем не занят.</div>'),
-      V.plans.length ? section('замыслы', 'Замыслы', `<div class="list">${V.plans.map((p) => `<div class="panel note"><div class="meta" style="justify-content:space-between"><b style="font:700 17px var(--serif);color:var(--ink)">${esc(p.title)}</b><span class="chip">${esc(p.state)}</span></div><ol class="steps">${p.steps.map((s) => `<li class="${s.state}">${esc(s.title)}</li>`).join('')}</ol></div>`).join('')}</div>`) : '',
-      V.later.length ? section('на потом', 'На потом', `<div class="list">${V.later.map((l) => `<div class="panel note"><div>${esc(l.task)}</div><div class="muted" style="margin-top:4px">${esc(l.who)}${l.when ? ` · когда ${esc(l.when)}` : ''}</div></div>`).join('')}</div>`) : '',
-      section('наказ', 'Наказ жрецу', `<div class="panel note">${V.steward ? esc(V.steward) : '<span class="muted">Не дан: жрец ставит людей на беду сам и сообщает.</span>'}</div>`),
-      V.past.length ? section('прошлое', '', `<details class="panel"><summary>Завершено: ${V.past.length}</summary><div class="list">${V.past.map((p) => `<div><div class="date" style="font:italic 600 13px var(--serif);color:var(--gold)">${esc(p.date)}</div><b style="font:700 15px var(--serif)">${esc(p.title)}</b><p class="muted" style="margin:4px 0 0">${esc(p.outcome ?? '')}</p></div>`).join('')}</div></details>`) : '',
+      section('сановники', 'Сановники', `<div class="list">${V.officers.map(officer).join('')}</div>`),
+      section('жрец', V.priest.role, `<div class="panel person" data-person="-1"><div class="ava">${initials(V.priest.name)}</div><div><b>${esc(V.priest.name)}</b><div class="busy">говорит с тобой в чате</div></div></div>`),
     ].join('');
   },
   island() {
     const q = filter.trim().toLowerCase();
     const hit = (o) => !q || o.name.toLowerCase().includes(q) || o.description.toLowerCase().includes(q);
     const groups = V.island.map((g) => ({ ...g, items: g.items.filter(hit) })).filter((g) => g.items.length);
-    return `<label class="panel search">${ICON.search}<input id="filter" type="search" placeholder="Найти в городе" value="${esc(filter)}" autocomplete="off"></label>`
-      + (groups.length ? groups.map((g) => section('группа', g.group, `<div class="places">${g.items.map((o) => `<div class="panel place" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="badge">сейчас: ${o.stories.length}</span>` : ''}${o.inside ? `<span class="in">в: ${esc(o.inside)}</span>` : ''}${o.out ? `<span class="out">${esc(o.out)}</span>` : ''}</div>`).join('')}</div>`)).join('') : '<div class="empty">Ничего не нашлось.</div>');
-  },
-  people() {
-    const person = (p, i) => `<div class="panel person" data-person="${i}"><div class="ava">${initials(p.name)}</div><div><div class="role">${esc(p.role)}</div><b>${esc(p.name)}</b>${i === -1 ? '' : `<div class="busy">${p.busy ? esc(p.busy) : '<span class="free">свободен</span>'}</div>`}</div></div>`;
-    const others = (V.island.find((g) => g.group === 'Люди') || { items: [] }).items;
-    return [
-      section('жрец', 'Жрец', person(V.priest, -1)),
-      section('сановники', 'Сановники', `<div class="list">${V.officers.map(person).join('')}</div>`),
-      others.length ? section('горожане', 'Ещё в городе', `<div class="places">${others.map((o) => `<div class="panel place" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.out ? `<span class="out">${esc(o.out)}</span>` : ''}</div>`).join('')}</div>`) : '',
+    const head = q ? '' : [
+      section('статы', 'Состояние города', `<div class="stats">${V.stats.map((x) => `<div class="panel stat" data-stat="${esc(x.id)}"><span class="ic">${ICON[x.id] || ''}</span><span class="nm">${esc(x.name)}</span><div class="val"><b>${x.value}</b><span>${esc(x.word)}</span></div><div class="bar thin"><i style="width:${Math.max(0, Math.min(100, (100 * x.value) / x.max))}%"></i></div><span class="hint">${esc(x.hint)}</span></div>`).join('')}</div>
+        <div class="panel note" style="margin-top:10px;display:flex;align-items:center;gap:8px"><span style="width:22px;height:22px;display:block">${ICON.faith}</span><b style="font:700 16px var(--serif)">${esc(V.faith.name)}:</b> ${esc(V.faith.word)}</div>`),
+      section('о городе', '', `<details class="panel"><summary>О городе</summary><div class="about"><p class="prose">${esc(V.city.description)}</p></div></details>`),
     ].join('');
+    return head + section('что есть', 'Что есть в городе', `<label class="panel search">${ICON.search}<input id="filter" type="search" placeholder="Найти в городе" value="${esc(filter)}" autocomplete="off"></label>`)
+      + (groups.length ? groups.map((g) => section('группа', g.group, `<div class="places">${g.items.map((o) => `<div class="panel place" data-place="${esc(o.id)}"><b>${esc(o.name)}</b>${o.stories.length ? `<span class="badge">сейчас: ${o.stories.length}</span>` : ''}${o.inside ? `<span class="in">в: ${esc(o.inside)}</span>` : ''}${o.out ? `<span class="out">${esc(o.out)}</span>` : ''}</div>`).join('')}</div>`)).join('') : '<div class="empty">Ничего не нашлось.</div>');
   },
   chronicle() {
     return section('летопись', 'Летопись', `<div class="list feed">${V.chronicle.map(entry).join('')}</div>`);
@@ -302,7 +306,9 @@ const sheets = {
     return [
       `<div class="${kindClass(s.kind)}"><span class="chip">${esc(s.kind)}</span><h2 class="title" style="margin-top:8px">${esc(s.title)}</h2></div>`,
       block('', `<p class="prose">${esc(s.description)}</p>`),
-      block('Кто ведёт', s.lead ? `${esc(s.lead.officer)}${s.lead.order ? `<p class="prose" style="margin-top:6px;font-style:italic">«${esc(s.lead.order)}»</p>` : ''}${s.lead.holding ? '<p class="muted" style="margin:6px 0 0">Поставлен жрецом: только сдерживает до твоего слова.</p>' : ''}` : '<span class="nobody">Никто не взялся</span>'),
+      block('Кто занят', !s.lead ? '<span class="nobody">Никто.</span> Скажи жрецу, кому это поручить и как.'
+        : s.lead.holding ? `${esc(s.lead.officer)} присматривает, чтобы не стало хуже, пока ты молчишь. Своего замысла тут нет: как быть, решать тебе.`
+        : `Ведёт ${esc(s.lead.officer)}.${s.lead.order ? `<p class="muted" style="margin:8px 0 2px">Как ты велел:</p><p class="prose" style="font-style:italic">«${esc(s.lead.order)}»</p>` : ''}`),
       (s.work || s.deadline) ? block('Сроки', `<div class="list" style="gap:6px">${s.stage ? `<div>${esc(s.stage)}</div>` : ''}${s.work ? `<div class="time">${ICON.hammer}Работы: ${span(s.work)}</div>` : ''}${s.deadline ? `<div class="time">${ICON.hourglass}До срока: ${span(s.deadline)}</div>` : ''}${s.late ? '<div class="late">К сроку не успеть</div>' : ''}</div>`) : '',
       s.touches.length ? block('Касается', s.touches.map((t) => `<span class="link" data-place="${esc(t.id)}">${esc(t.name)}</span>`).join(', ')) : '',
       s.history.length ? `<div><h4 style="margin:0 0 8px;font:700 15px var(--serif);color:var(--ink2)">Как это было</h4><div class="list feed">${s.history.map(entry).join('')}</div></div>` : '',
@@ -324,7 +330,9 @@ const sheets = {
       `<div class="person" style="padding:0"><div class="ava">${initials(p.name)}</div><div><div class="role">${esc(p.role)}</div><h2 class="title">${esc(p.name)}</h2></div></div>`,
       block('', `<p class="prose">${esc(p.about)}</p>`),
       p.charge ? block('Ведает', esc(p.charge)) : '',
-      i < 0 ? '' : block('Сейчас', p.busy ? esc(p.busy) : '<span class="free">свободен</span>'),
+      i < 0 ? '' : block('Сейчас', !p.work ? '<span class="free">Свободен, можно поручить.</span>'
+        : `${p.work.watching ? 'Присматривает, пока ты не скажешь, как быть' : 'Ведёт'}: <span class="link" data-story="${esc(p.work.storyId)}">${esc(p.work.title)}</span>${p.work.stage ? ` · ${esc(p.work.stage)}` : ''}${p.work.left ? `<div class="time" style="margin-top:6px">${ICON.hammer}Осталось: ${span(p.work.left)}</div>` : ''}`),
+      i < 0 || !p.later || !p.later.length ? '' : block('Поручено на потом', p.later.map(esc).join('<br>')),
     ].join('');
   },
   stat(id) {
@@ -339,6 +347,8 @@ function render() {
   const when = [V.city.night ? 'ночь' : 'день', V.city.localTime ? `у тебя ${V.city.localTime}` : ''].filter(Boolean).join(' · ');
   $('#when').hidden = false;
   $('#when').textContent = when;
+  $('#manaChip').hidden = false;
+  $('#manaChip').innerHTML = `<span style="width:13px;height:13px;display:inline-block">${ICON.mana}</span>${esc(V.mana.name)} ${V.mana.value} из ${V.mana.max}`;
   $('#screen').innerHTML = screens[tab]();
   document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
   sky();
