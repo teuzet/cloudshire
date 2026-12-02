@@ -69,6 +69,11 @@
   .stat .ic { width:30px; height:30px; color:var(--gold); }
   .stat .nm { font-size:12.5px; color:var(--muted); }
   .stat b { font:700 19px/1.1 var(--serif); }
+  .stat .val { display:flex; align-items:baseline; gap:8px; }
+  .stat .val b { font:700 26px/1 var(--serif); }
+  .stat .val span { font:italic 600 15px var(--serif); color:var(--ink2); }
+  .bar.thin { height:5px; margin:2px 0 4px; }
+  .bar.thin i { background:var(--gold); box-shadow:none; }
   .stat .hint { font-size:12.5px; color:var(--ink2); line-height:1.3; }
 
   /* карточки происходящего */
@@ -251,7 +256,7 @@ const screens = {
         <div class="mana">${ICON.mana}<div><b>${esc(V.mana.name)}: ${V.mana.value} из ${V.mana.max}</b><div class="bar"><i style="width:${pct}%"></i></div></div></div>
         <div class="faith"><span style="width:26px;height:26px;display:block">${ICON.faith}</span>${esc(V.faith.name)}: <span>${esc(V.faith.word)}</span></div>
       </div>`),
-      section('статы', 'Состояние города', `<div class="stats">${V.stats.map((s) => `<div class="panel stat" data-stat="${esc(s.id)}"><span class="ic">${ICON[s.id] || ''}</span><span class="nm">${esc(s.name)}</span><b>${esc(s.word)}</b><span class="hint">${esc(s.hint)}</span></div>`).join('')}</div>`),
+      section('статы', 'Состояние города', `<div class="stats">${V.stats.map((s) => `<div class="panel stat" data-stat="${esc(s.id)}"><span class="ic">${ICON[s.id] || ''}</span><span class="nm">${esc(s.name)}</span><div class="val"><b>${s.value}</b><span>${esc(s.word)}</span></div><div class="bar thin"><i style="width:${Math.max(0, Math.min(100, (100 * s.value) / s.max))}%"></i></div><span class="hint">${esc(s.hint)}</span></div>`).join('')}</div>`),
       section('важное', 'Важное сейчас', top.length ? `<div class="list">${top.map(storyCard).join('')}</div><span class="more" data-go="stories">Всё, что происходит · ${V.stories.length}</span>` : '<div class="empty">В городе тихо.</div>'),
       section('последнее', 'Последнее', `<div class="list">${V.chronicle.slice(0, 2).map(entry).join('')}</div><span class="more" data-go="chronicle">Вся летопись</span>`),
       section('о городе', '', `<details class="panel"><summary>О городе</summary><div class="about"><p class="prose">${esc(V.city.description)}</p></div></details>`),
@@ -324,7 +329,7 @@ const sheets = {
   },
   stat(id) {
     const s = V.stats.find((x) => x.id === id);
-    return `<div><span class="stat" style="padding:0"><span class="ic">${ICON[s.id] || ''}</span></span><h2 class="title">${esc(s.name)}: ${esc(s.word)}</h2></div>${block('', `<p class="prose">${esc(s.hint)}</p><p class="muted" style="margin:8px 0 0">${esc(s.about)}</p>`)}`;
+    return `<div><span class="stat" style="padding:0"><span class="ic">${ICON[s.id] || ''}</span></span><h2 class="title">${esc(s.name)}: ${s.value} · ${esc(s.word)}</h2></div>${block('', `<p class="prose">${esc(s.hint)}</p><p class="muted" style="margin:8px 0 0">${esc(s.about)}</p>`)}`;
   },
 };
 

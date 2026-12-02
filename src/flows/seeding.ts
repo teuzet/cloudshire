@@ -199,7 +199,9 @@ async function plant(deps: FlowDeps, city: City, day: number, kind: Kind | null)
   const seen = objects.filter((o) => !o.hidden);
   // Удача уходит, если за неё не взяться: покровитель должен услышать, чем можно воспользоваться.
   const chances = fronts.filter((f) => f.plus);
-  const gist = [...seen.map((o) => `${o.name}. ${o.description}`), ...(seen.length ? chances : fronts).map((f) => f.description)].join('\n');
+  // Завязка — то, что случилось: без неё весть рассказала бы только о новом месте, а не о том, что там стряслось.
+  const hook = planted.pitch?.trim() || '';
+  const gist = [hook, ...seen.map((o) => `${o.name}. ${o.description}`), ...(seen.length || hook ? chances : fronts).map((f) => f.description)].filter(Boolean).join('\n');
   const changes: Change[] = [...back, ...seen.map((o): Change => ({
     kind: 'object_created',
     objectId: o.id,

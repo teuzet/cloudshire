@@ -137,4 +137,20 @@ describe('бесшовный мир', () => {
     await plantStory(s.deps, city, 260, 'trouble');
     expect(s.llm.callsTo('scenario-writer').at(-1)!.system).not.toContain('Эта история вырастает');
   });
+
+  test('весть о посадке говорит, что случилось, а не только о новом месте', async () => {
+    const s = await islandTown();
+    const { city } = s;
+    const story = {
+      id: 'lights',
+      title: 'Огни в квартале',
+      pitch: 'Ночная стража отказывается ходить в старый квартал: стражники говорят о бледных огнях.',
+      objects: [{ id: 'quarter', type: 'district', name: 'Старый квартал', description: 'Полупустые дома и тёмные проулки.', weight: 'MINOR' }],
+      fronts: [{ id: 'who', title: 'Что пугает стражу', description: 'Нужно узнать, что за огни гонят стражу.', form: 'find', impact: 'MINOR', drift: 'NONE', refs: ['quarter'] }],
+    };
+    s.llm.script('scenario-writer', toolReply('submit_scenario', story));
+    await plantStory(s.deps, city, 200, 'trouble');
+    const told = s.llm.callsTo('chronicler').map(lastUser).join('\n');
+    expect(told).toContain('стражники говорят о бледных огнях');
+  });
 });

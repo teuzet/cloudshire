@@ -1,7 +1,7 @@
 /**
- * Что мини-аппка показывает о городе: только то, что знает игрок, словами, без чисел мира.
- * Скрытое, ставки, ёмкости и риск сюда не попадают. Единственное число — мана: игрок
- * тратит её сам и должен видеть остаток.
+ * Что мини-аппка показывает о городе: только то, что знает игрок. Скрытое, ставки, ёмкости и риск
+ * сюда не попадают. Числа — только мана и статы (статы Ник велел показывать цифрами, 2026-12-02);
+ * сроки и ход работы — словами.
  */
 
 import type { City, Front, WorldObject } from '../../core/city.js';
@@ -96,7 +96,7 @@ export interface MiniappView {
   };
   mana: { name: string; value: number; max: number; about: string };
   faith: { name: string; word: string; about: string };
-  stats: Array<{ id: string; name: string; word: string; hint: string; about: string }>;
+  stats: Array<{ id: string; name: string; value: number; max: number; word: string; hint: string; about: string }>;
   stories: StoryView[];
   plans: PlanView[];
   /** Поручения на потом: кто возьмётся и при каком условии. */
@@ -239,7 +239,7 @@ export function miniappView(rules: Rules, city: City, day: number): MiniappView 
       const v = city.stats[def.id];
       const keys = Object.keys(def.scale).map(Number).sort((a, b) => a - b);
       const key = keys.filter((k) => k <= v).pop();
-      return { id: def.id, name: def.name, word: statEpithet(rules, v), hint: key != null ? (def.scale[String(key)] ?? '') : '', about: def.about };
+      return { id: def.id, name: def.name, value: Math.round(v), max: 100, word: statEpithet(rules, v), hint: key != null ? (def.scale[String(key)] ?? '') : '', about: def.about };
     }),
     stories: activeFronts(city).map((f) => storyView(rules, city, f, day)),
     plans: city.projects
