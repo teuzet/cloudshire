@@ -13,6 +13,7 @@ import type { PictureSettings } from '../agents/_shared/settings.js';
 import type { Painter, PictureStore } from '../ports/images.js';
 import type { Clock } from '../ports/clock.js';
 import type { Notifier, OutboundMessage } from '../ports/notifier.js';
+import type { RunScoped } from '../ports/ops.js';
 import type { Random } from '../ports/random.js';
 import { StaleWriteError, type Storage } from '../ports/storage.js';
 
@@ -32,6 +33,8 @@ export interface FlowDeps {
   log?: FlowLog;
   /** Картины города; нет — город живёт без картинок. */
   pictures?: { painter: Painter; store: PictureStore; settings: { island: PictureSettings } };
+  /** Рамка журнала эксплуатации: всё внутри помечается игроком и городом. Нет — без рамки. */
+  scoped?: RunScoped;
   /** Кто даёт имена новым людям во время потока; ставит `withNamer`. */
   namer?: Namer;
 }

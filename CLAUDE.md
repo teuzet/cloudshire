@@ -7,13 +7,14 @@
 ## Карта
 
 - `src/core/` — чистая логика мира: правила, время, объекты, фронты, статы, очередь, мана. Без IO, LLM и `process.env`.
-- `src/ports/` — интерфейсы Llm, Storage, Clock, Random, Notifier, Painter и PictureStore (картины).
+- `src/ports/` — интерфейсы Llm, Storage, Clock, Random, Notifier, Painter и PictureStore (картины), OpsStore (журнал эксплуатации).
 - `src/adapters/` — реализации портов. Только здесь импортируются SDK, Mongo и Telegram. LLM: openai, anthropic, router, fake (тесты), cassette. Картины: openai (рисовальщик), file/mongo (хранилище).
 - `src/agents/<name>/` — LLM-агенты: prompt.md, schema.ts, run.ts, README.md. Список и правила — src/agents/README.md.
 - `src/flows/` — игровые потоки: онбординг, генезис, ход жреца, воля игрока, день города, осложнения, посев. Список — src/flows/README.md.
-- `src/clients/` — точки входа: `telegram/main.ts` (бот), `dev/main.ts` (игра в браузере), `bench/main.ts` (стенд агентов), `miniapp/` (грейбокс мини-аппки, `npm run miniapp`, см. docs/miniapp/README.md), `paint/main.ts` (дорисовать остров старому городу, `npm run paint`, ходит в модели), `app.ts` (сборка из окружения).
+- `src/clients/` — точки входа: `telegram/main.ts` (бот), `dev/main.ts` (игра в браузере), `bench/main.ts` (стенд агентов), `miniapp/` (грейбокс мини-аппки, `npm run miniapp`, см. docs/miniapp/README.md), `paint/main.ts` (дорисовать остров старому городу, `npm run paint`, ходит в модели), `ops/` (журнал эксплуатации: отчёты, HTTP `/ops` и `/admin`, `npm run ops`; см. docs/ops/README.md), `app.ts` (сборка из окружения).
 - `bench/` — стенд тюнинга агентов по этапам: кейсы, снимки состояния, прогоны с отчётами. Как пользоваться — bench/README.md.
 - `config/agents.yaml` — модели агентов (`провайдер:модель`) и раздел `pictures` (чем рисовать остров).
+- `config/prices.yaml` — цены моделей для журнала (`/ops`, админка).
 - `config/game.yaml` — все игровые числа. Проверяется `parseRules`, отсутствие ключа — ошибка.
 - `scenarios/*.yaml` — заготовки историй, схема в `src/core/world/scenario.ts`.
 

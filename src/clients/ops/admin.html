@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloudshire · админка</title>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script>
+<style>
+  :root { --bg: #f6f3ec; --fg: #222; --muted: #777; --line: #ddd5c5; --accent: #6b4f2a; --bad: #a33; }
+  @media (prefers-color-scheme: dark) { :root { --bg: #1b1a18; --fg: #e8e4da; --muted: #999; --line: #3a362f; --accent: #d7b77e; --bad: #e77; } }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 15px/1.45 system-ui, sans-serif; }
+  header { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  header b { margin-right: 12px; }
+  nav button, .btn { background: none; border: 1px solid var(--line); color: var(--fg); padding: 6px 10px; border-radius: 6px; cursor: pointer; font: inherit; }
+  nav button.on { border-color: var(--accent); color: var(--accent); }
+  main { padding: 16px; max-width: 1200px; }
+  table { border-collapse: collapse; width: 100%; font-size: 14px; display: block; overflow-x: auto; }
+  th, td { border-bottom: 1px solid var(--line); padding: 4px 8px; text-align: left; vertical-align: top; }
+  pre { white-space: pre-wrap; word-break: break-word; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 8px 0; }
+  input, select, textarea { font: inherit; padding: 6px; border: 1px solid var(--line); border-radius: 6px; background: transparent; color: var(--fg); }
+  textarea { width: 100%; min-height: 70px; }
+  .muted { color: var(--muted); }
+  .bad { color: var(--bad); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<header>
+  <b>Cloudshire</b>
+  <nav>
+    <button data-tab="summary" class="on">Сводка</button>
+    <button data-tab="players">Игроки</button>
+    <button data-tab="talk">Переписка</button>
+    <button data-tab="calls">Вызовы</button>
+    <button data-tab="events">Ошибки</button>
+    <button data-tab="control">Управление</button>
+  </nav>
+  <label class="muted">окно
+    <select id="hours"><option value="6">6 ч</option><option value="24" selected>24 ч</option><option value="72">3 дня</option><option value="all">всё</option></select>
+  </label>
+</header>
+<main id="main">Загружаю…</main>
+<script>
+const $ = (s) => document.querySelector(s);
+let tab = 'summary';
+let owner = '';
+const hours = () => $('#hours').value;
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+
+async function get(path, asJson) {
+  const r = await fetch(path, { credentials: 'same-origin' });
+  if (!r.ok) throw new Error(`${r.status} ${await r.text()}`);
+  return asJson ? r.json() : r.text();
+}
+async function post(path, body) {
+  const r = await fetch(path, { method: 'POST', credentials: 'same-origin', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body ?? {}) });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(out.error ?? r.status);
+  return out;
+}
+const md = (text) => marked.parse(text);
+
+const views = {
+  async summary() { return md(await get(`/ops/summary?hours=${hours()}`)); },
+  async players() {
+    const rows = await get(`/ops/players?hours=${hours()}`, true);
+    return `<table><tr><th>игрок</th><th>id</th><th>город</th><th>слов</th><th>$</th><th>ошибок</th><th>последнее</th><th></th></tr>${rows
+      .map((p) => `<tr><td>${esc(p.name ?? '—')}</td><td>${esc(p.ownerId)}</td><td>${esc(p.city ?? '—')}</td><td>${p.messages}</td><td>${p.usd.toFixed(3)}</td><td class="${p.errors ? 'bad' : ''}">${p.errors}</td><td>${esc((p.lastWord ?? '').slice(0, 80))}</td>
+        <td><a href="#" data-talk="${esc(p.ownerId)}">переписка</a> · <a href="#" data-calls="${esc(p.ownerId)}">вызовы</a></td></tr>`)
+      .join('')}</table>`;
+  },
+  async talk() {
+    const head = `<div class="row"><input id="owner" placeholder="id игрока (пусто — все)" value="${esc(owner)}"><button class="btn" id="show">показать</button></div>`;
+    const q = owner ? `&owner=${encodeURIComponent(owner)}` : '';
+    const say = owner ? `<h3>Написать игроку от имени игры</h3><textarea id="say"></textarea><div class="row"><button class="btn" id="send">отправить</button></div>` : '';
+    return head + md(await get(`/ops/messages?hours=${hours()}${q}`)) + say;
+  },
+  async calls() {
+    const head = `<div class="row"><input id="owner" placeholder="id игрока" value="${esc(owner)}"><input id="agent" placeholder="агент"><label><input type="checkbox" id="failed"> только неудачные</label><button class="btn" id="show">показать</button></div>`;
+    const q = new URLSearchParams({ hours: hours(), limit: '300' });
+    if (owner) q.set('owner', owner);
+    if ($('#agent')?.value) q.set('agent', $('#agent').value);
+    if ($('#failed')?.checked) q.set('failed', '1');
+    const text = await get(`/ops/calls?${q}`);
+    return head + md(text.replace(/^\| ([0-9a-z]+-[0-9a-f]{8}) \|/gm, (m, id) => `| [${id}](/ops/call/${id}) |`));
+  },
+  async events() { return md(await get(`/ops/events?hours=${hours()}`)); },
+  async control() {
+    const s = await get('/ops/settings', true);
+    return `<h3>Мир ${s.paused ? '<span class="bad">на паузе</span>' : 'идёт'}</h3>
+      <div class="row"><button class="btn" id="pause">${s.paused ? 'Снять паузу' : 'Поставить на паузу'}</button></div>
+      <h3>Допуск</h3><p class="muted">Сверх TELEGRAM_ALLOW_IDS. Id игрока присылает бот, когда незнакомец стучится.</p>
+      <ul>${s.allow.map((id) => `<li>${esc(id)} <a href="#" data-deny="${esc(id)}">убрать</a></li>`).join('') || '<li class="muted">никого</li>'}</ul>
+      <div class="row"><input id="allow" placeholder="telegram id"><button class="btn" id="allowBtn">допустить</button></div>
+      <h3>Стереть игрока</h3><p class="muted">Город и черновик исчезнут, игрок начнёт заново.</p>
+      <div class="row"><input id="reset" placeholder="telegram id"><button class="btn" id="resetBtn">стереть</button></div>`;
+  },
+};
+
+async function render() {
+  document.querySelectorAll('nav button').forEach((b) => b.classList.toggle('on', b.dataset.tab === tab));
+  try { $('#main').innerHTML = await views[tab](); } catch (err) { $('#main').innerHTML = `<p class="bad">${esc(err.message)}</p>`; }
+}
+
+document.addEventListener('click', async (e) => {
+  const t = e.target;
+  if (t.dataset.tab) { tab = t.dataset.tab; return render(); }
+  if (t.dataset.talk || t.dataset.calls) { e.preventDefault(); owner = t.dataset.talk || t.dataset.calls; tab = t.dataset.talk ? 'talk' : 'calls'; return render(); }
+  if (t.id === 'show') { owner = $('#owner').value.trim(); return render(); }
+  try {
+    if (t.id === 'send') { await post('/ops/say', { ownerId: owner, text: $('#say').value }); return render(); }
+    if (t.id === 'pause') { const s = await get('/ops/settings', true); await post(s.paused ? '/ops/resume' : '/ops/pause'); return render(); }
+    if (t.id === 'allowBtn') { await post('/ops/allow', { id: $('#allow').value.trim() }); return render(); }
+    if (t.dataset.deny) { e.preventDefault(); await post('/ops/deny', { id: t.dataset.deny }); return render(); }
+    if (t.id === 'resetBtn') {
+      const id = $('#reset').value.trim();
+      if (id && prompt(`Точно стереть ${id}? Впиши id ещё раз.`) === id) { await post('/ops/reset', { ownerId: id, confirm: id }); return render(); }
+    }
+  } catch (err) { alert(err.message); }
+});
+$('#hours').addEventListener('change', render);
+render();
+</script>
+</body>
+</html>

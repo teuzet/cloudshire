@@ -18,7 +18,8 @@ export async function runDueCities(deps: FlowDeps, locks: CityLocks): Promise<{ 
     if (next == null || next > now) continue;
     cities += 1;
     try {
-      news += await locks.run(city.id, () => advanceCity(deps, city.id));
+      const work = () => locks.run(city.id, () => advanceCity(deps, city.id));
+      news += await (deps.scoped ? deps.scoped({ ownerId: city.ownerId, cityId: city.id }, work) : work());
     } catch (err) {
       deps.log?.warn('advance_failed', { cityId: city.id, error: String(err) });
     }

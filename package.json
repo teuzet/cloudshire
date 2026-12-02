@@ -19,7 +19,8 @@
     "play": "tsx src/clients/playtest/main.ts",
     "clerk": "tsx src/clients/playtest/clerk.ts",
     "miniapp": "tsx src/clients/miniapp/main.ts",
-    "paint": "tsx src/clients/paint/main.ts"
+    "paint": "tsx src/clients/paint/main.ts",
+    "ops": "tsx src/clients/ops/main.ts"
   },
   "devDependencies": {
     "@types/js-yaml": "^4.0.9",
